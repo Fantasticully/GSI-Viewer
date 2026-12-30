@@ -65,7 +65,7 @@ This repository includes a ready-to-use GitHub Actions workflow at `.github/work
 │       └── deploy-pages.yml   # GitHub Pages auto-deploy workflow
 ├── .gitignore                 # Ignores OS/editor junk & generated exports
 ├── .nojekyll                  # Disables Jekyll processing on GitHub Pages
-├── LICENSE                    # MIT License
+├── LICENSE                              # GNU General Public License v3.0
 ├── README.md                  # Documentation & deployment guide
 ├── index.html                           # Main webpage structure & caution modal
 ├── styles.css                           # Application styling
@@ -76,4 +76,4 @@ This repository includes a ready-to-use GitHub Actions workflow at `.github/work
 
 ## License
 
-MIT — see [LICENSE](LICENSE).
+GNU General Public License v3.0 (GPL-3.0) — see [LICENSE](LICENSE).
