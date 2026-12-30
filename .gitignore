@@ -1,0 +1,19 @@
+# OS & Editor files
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
+*.swp
+*~
+
+# Build / staging
+_site/
+node_modules/
+
+# Generated exports & edited survey files
+*.csv
+*.txt
+*-Edited.GSI
+*-Edited.gsi
+*_modified.GSI
+*_modified.gsi

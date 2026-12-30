@@ -1,0 +1,259 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="description" content="Client-side Leica Geosystems .GSI (GSI-8 / GSI-16) folder reader, inspector, safe editor, and .CSV / .TXT converter." />
+  <title>Leica GSI Converter — Folder Reader &amp; CSV/TXT Exporter</title>
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%23c8102e'/%3E%3Ctext x='50%25' y='54%25' dominant-baseline='middle' text-anchor='middle' fill='white' font-family='Arial,sans-serif' font-weight='800' font-size='24'%3EGSI%3C/text%3E%3C/svg%3E" />
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <div class="app-shell">
+    <!-- Top Header -->
+    <header class="topbar">
+      <div class="brand">
+        <div class="brand-mark" aria-hidden="true">GSI</div>
+        <div>
+          <h1>Leica GSI Reader &amp; Converter</h1>
+          <p class="subtitle">Read Leica Geosystems <code>.GSI</code> folders (GSI-8 / GSI-16) and export to <code>.CSV</code> or <code>.TXT</code></p>
+        </div>
+      </div>
+
+      <div class="topbar-actions">
+        <label class="btn btn-primary" for="folderInput">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"/></svg>
+          Open GSI Folder
+        </label>
+        <input id="folderInput" type="file" webkitdirectory directory multiple hidden />
+
+        <label class="btn btn-secondary" for="fileInput">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>
+          Select Files
+        </label>
+        <input id="fileInput" type="file" accept=".gsi,.GSI" multiple hidden />
+
+        <button id="clearAllBtn" class="btn btn-ghost" type="button" disabled>Clear</button>
+      </div>
+    </header>
+
+    <!-- Main Workspace -->
+    <div class="workspace">
+      <!-- Sidebar: Loaded Files -->
+      <aside class="sidebar">
+        <div class="sidebar-header">
+          <h2>Loaded GSI Files</h2>
+          <span id="fileCountBadge" class="badge">0</span>
+        </div>
+
+        <div id="fileList" class="file-list">
+          <div class="sidebar-empty">
+            No <code>.GSI</code> files loaded yet. Choose a folder or drag &amp; drop files here.
+          </div>
+        </div>
+
+        <div id="batchExportPanel" class="batch-panel hidden">
+          <h3>Batch Export (All Files)</h3>
+          <div class="batch-buttons">
+            <button id="exportAllCsvBtn" class="btn btn-sm btn-secondary" type="button">All as Separate .CSV</button>
+            <button id="exportAllTxtBtn" class="btn btn-sm btn-secondary" type="button">All as Separate .TXT</button>
+            <button id="exportCombinedCsvBtn" class="btn btn-sm btn-ghost" type="button">Combined .CSV</button>
+            <button id="exportCombinedTxtBtn" class="btn btn-sm btn-ghost" type="button">Combined .TXT</button>
+          </div>
+        </div>
+      </aside>
+
+      <!-- Main Content Area -->
+      <main class="main-content">
+        <!-- Empty / Dropzone State -->
+        <section id="dropZone" class="dropzone">
+          <div class="dropzone-card">
+            <div class="dropzone-icon" aria-hidden="true">
+              <svg width="42" height="42" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"/>
+                <line x1="12" y1="11" x2="12" y2="17"/>
+                <polyline points="9 14 12 11 15 14"/>
+              </svg>
+            </div>
+            <h2>Drop a folder or <code>.GSI</code> files here</h2>
+            <p>
+              Supports Leica Total Stations (TS10, TS16, etc.) and Digital Levels (DNA03, LS10/LS15) in both <strong>GSI-8</strong> and <strong>GSI-16</strong> formats. All processing happens locally in your browser — original files are never modified.
+            </p>
+            <div class="dropzone-actions">
+              <label class="btn btn-primary" for="folderInput">Choose GSI Folder</label>
+              <label class="btn btn-secondary" for="fileInput">Choose Individual .GSI Files</label>
+            </div>
+            <div class="format-hints">
+              <span><strong>Word Indices:</strong> 11 (Point ID), 21/22 (Hz/V), 31/32 (Distances), 331/332 (Leveling Staff), 573/574 (Balance/Total), 81–88 (Coordinates &amp; Heights)</span>
+            </div>
+          </div>
+        </section>
+
+        <!-- Active File Viewer -->
+        <section id="viewerSection" class="viewer hidden">
+          <!-- Summary Bar -->
+          <div class="summary-grid">
+            <div class="stat-card">
+              <span class="stat-label">Active File</span>
+              <div class="stat-value-row">
+                <strong id="statFileName" class="stat-value">—</strong>
+                <span id="modeBadge" class="tag tag-readonly">Read-Only</span>
+                <span id="modifiedBadge" class="tag tag-modified hidden">Modified</span>
+              </div>
+            </div>
+            <div class="stat-card stat-card-equipment">
+              <span class="stat-label">Equipment Used</span>
+              <strong id="statEquipment" class="stat-value">—</strong>
+              <span id="statEquipmentSource" class="stat-sub"></span>
+            </div>
+            <div class="stat-card">
+              <span class="stat-label">Instrument Type</span>
+              <strong id="statInstrument" class="stat-value">—</strong>
+            </div>
+            <div class="stat-card">
+              <span class="stat-label">Format</span>
+              <strong id="statFormat" class="stat-value">—</strong>
+            </div>
+            <div class="stat-card">
+              <span class="stat-label">Records</span>
+              <strong id="statRecords" class="stat-value">—</strong>
+            </div>
+          </div>
+
+          <!-- Controls Toolbar -->
+          <div class="toolbar">
+            <div class="tabs" role="tablist">
+              <button class="tab active" data-tab="table" role="tab" aria-selected="true" type="button">Parsed Table</button>
+              <button class="tab" data-tab="preview" role="tab" aria-selected="false" type="button" id="previewTabBtn">CSV / TXT</button>
+              <button class="tab" data-tab="raw" role="tab" aria-selected="false" type="button">Raw GSI Inspector</button>
+            </div>
+
+            <div class="toolbar-controls">
+              <input id="searchInput" class="input" type="search" placeholder="Search points, codes, values..." />
+
+              <select id="rowFilterSelect" class="select" aria-label="Filter row type">
+                <option value="all">All Rows</option>
+                <option value="measurement">Measurements (WI 11)</option>
+                <option value="header">Headers / Codes (WI 41)</option>
+              </select>
+
+              <select id="txtDelimiterSelect" class="select" aria-label="TXT format style">
+                <option value="aligned" selected>TXT: Aligned Columns</option>
+                <option value="tab">TXT: Tab-delimited</option>
+                <option value="semicolon">TXT: Semicolon (;)</option>
+              </select>
+
+              <button id="startEditBtn" class="btn btn-amber btn-sm" type="button">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/></svg>
+                Edit GSI
+              </button>
+              <button id="saveEditBtn" class="btn btn-teal btn-sm hidden" type="button">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"/><polyline points="17 21 17 13 7 13 7 21"/><polyline points="7 3 7 8 15 8"/></svg>
+                Save
+              </button>
+              <button id="exportGsiBtn" class="btn btn-teal btn-sm hidden" type="button">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+                <span id="exportGsiBtnLabel">Download Edited .GSI</span>
+              </button>
+              <button id="exportCsvBtn" class="btn btn-primary btn-sm" type="button">Download .CSV</button>
+              <button id="exportTxtBtn" class="btn btn-secondary btn-sm" type="button">Download .TXT</button>
+              <button id="resetFileBtn" class="btn btn-ghost btn-sm hidden" type="button" title="Reset temporary editing copy back to original data">Reset</button>
+              <button id="copyBtn" class="btn btn-ghost btn-sm" type="button">Copy</button>
+            </div>
+          </div>
+
+          <!-- Tab 1: Parsed Table -->
+          <div id="tabTable" class="tab-panel active">
+            <div id="tableHintBar" class="table-hint-bar">
+              <span><strong>Read-Only View:</strong> Original data is protected from accidental edits. Click <strong>Edit GSI</strong> to create a temporary editable copy.</span>
+            </div>
+            <div class="table-wrapper">
+              <table id="dataTable" class="data-table">
+                <thead id="tableHead"></thead>
+                <tbody id="tableBody"></tbody>
+              </table>
+            </div>
+            <div id="tableFooter" class="panel-footer"></div>
+          </div>
+
+          <!-- Tab 2: Raw GSI Inspector -->
+          <div id="tabRaw" class="tab-panel hidden">
+            <div class="raw-legend">
+              <span>Hover any GSI word to see its Word Index, unit code, and decoded value.</span>
+              <span class="legend-pills">
+                <span class="pill pill-id">11 / 41 Block</span>
+                <span class="pill pill-angle">21–25 Angles</span>
+                <span class="pill pill-dist">31–33 / 57 Distances</span>
+                <span class="pill pill-coord">81–88 Coords/Heights</span>
+              </span>
+            </div>
+            <div id="rawInspector" class="raw-inspector"></div>
+          </div>
+
+          <!-- Tab 3: Edit CSV / TXT -->
+          <div id="tabPreview" class="tab-panel hidden">
+            <div class="preview-bar">
+              <div class="preview-mode-group">
+                <button class="btn btn-sm btn-primary" data-preview="csv" type="button" id="previewCsvBtn">Edit .CSV</button>
+                <button class="btn btn-sm btn-secondary" data-preview="txt" type="button" id="previewTxtBtn">Edit .TXT</button>
+              </div>
+              <div class="preview-actions-group">
+                <label class="checkbox-label" id="includeMetaColsWrap">
+                  <input type="checkbox" id="includeMetaColsCheckbox" checked />
+                  Include Block &amp; Row Type
+                </label>
+                <button id="applyTextEditsBtn" class="btn btn-sm btn-teal" type="button">Apply Edits to .GSI</button>
+                <button id="revertTextEditsBtn" class="btn btn-sm btn-ghost" type="button">Discard Draft</button>
+              </div>
+            </div>
+            <div id="editorNotice" class="editor-notice">
+              Edit the CSV/TXT text below and click <strong>Save</strong> to switch to the read-only Preview tab.
+            </div>
+            <textarea id="exportEditor" class="export-editor" spellcheck="false" wrap="off" aria-label="Editable CSV or TXT content"></textarea>
+          </div>
+        </section>
+      </main>
+    </div>
+
+    <!-- Caution Confirmation Modal -->
+    <div id="editCautionModal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="cautionModalTitle">
+      <div class="modal-card">
+        <div class="modal-header">
+          <div class="modal-icon" aria-hidden="true">
+            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/>
+              <line x1="12" y1="9" x2="12" y2="13"/>
+              <line x1="12" y1="17" x2="12.01" y2="17"/>
+            </svg>
+          </div>
+          <div>
+            <h2 id="cautionModalTitle">Caution: Editing Surveying Data</h2>
+            <p class="modal-subtitle">Please review before modifying field measurements</p>
+          </div>
+        </div>
+        <div class="modal-body">
+          <p>
+            You are about to open a temporary editing copy of <strong id="cautionFileName"></strong>.
+            Please edit surveying measurements, coordinates, and angles with caution and verify all changes before use.
+          </p>
+          <ul class="modal-list">
+            <li>A temporary tab named <strong id="cautionEditingTabName"></strong> will be added to the left sidebar.</li>
+            <li>Your original <code>.GSI</code> file remains <strong>read-only and untouched</strong>.</li>
+            <li>Clicking <strong>Save</strong> switches to a read-only <strong>Preview</strong> tab where you can download <strong id="cautionOutputFileName"></strong>.</li>
+          </ul>
+        </div>
+        <div class="modal-footer">
+          <button id="cancelEditModalBtn" class="btn btn-secondary" type="button">Cancel</button>
+          <button id="confirmEditModalBtn" class="btn btn-amber" type="button">I Understand — Start Editing</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Toast Notification -->
+    <div id="toast" class="toast hidden" role="status" aria-live="polite"></div>
+  </div>
+
+  <script src="gsi-parser.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
