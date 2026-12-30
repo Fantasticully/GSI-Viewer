@@ -561,9 +561,9 @@
     tableHintBar.classList.toggle('is-preview', isPreview);
 
     if (isEditing) {
-      tableHintBar.innerHTML = `<span><strong>Editing Mode (${escapeHtml(pf.fileName)}):</strong> Click any value cell to edit it, then click <strong>Save</strong> to switch to Read-Only Preview and download.</span>`;
+      tableHintBar.innerHTML = `<span><strong>Editing Mode (${escapeHtml(pf.fileName)}):</strong> Click any value cell to edit, then click <strong>Save</strong>. <span class="text-danger">⚠ Edit with extreme caution — data manipulation must be avoided at all costs.</span></span>`;
     } else if (isPreview) {
-      tableHintBar.innerHTML = `<span><strong>Preview Mode (${escapeHtml(pf.fileName)} — Read-Only):</strong> Review the edited file below and click <strong>Download ${escapeHtml(getBaseName(pf))}-Edited.GSI</strong>, or click <strong>Edit GSI</strong> to edit again.</span>`;
+      tableHintBar.innerHTML = `<span><strong>Preview Mode (${escapeHtml(pf.fileName)} — Read-Only):</strong> Review all changes carefully (<span class="text-danger">data manipulation must be avoided at all costs</span>), then click <strong>Download ${escapeHtml(getBaseName(pf))}-Edited.GSI</strong> or <strong>Edit GSI</strong>.</span>`;
     } else {
       tableHintBar.innerHTML = '<span><strong>Read-Only View:</strong> Original data is protected from accidental edits. Click <strong>Edit GSI</strong> to create a temporary editable copy.</span>';
     }
@@ -765,18 +765,20 @@
     revertTextEditsBtn.classList.toggle('hidden', !isEditing);
     includeMetaColsWrap.classList.remove('hidden');
 
+    editorNotice.classList.toggle('is-editing', isEditing);
+
     if (isEditing) {
       editorNotice.innerHTML =
         'Edit the <strong>.' +
         state.previewFormat.toUpperCase() +
-        '</strong> text below and click <strong>Apply Edits to .GSI</strong> or <strong>Save</strong> to switch to the read-only Preview tab.';
+        '</strong> text below and click <strong>Apply Edits to .GSI</strong> or <strong>Save</strong>. <span class="text-danger">⚠ Edit .GSI data with extreme caution — data manipulation must be avoided at all costs.</span>';
     } else if (isPreview) {
       editorNotice.innerHTML =
         '<strong>Read-Only Preview (' +
         escapeHtml(pf.fileName) +
-        '):</strong> Click <strong>Download ' +
+        '):</strong> Verify all values carefully (<span class="text-danger">data manipulation must be avoided at all costs</span>), then click <strong>Download ' +
         escapeHtml(getBaseName(pf)) +
-        '-Edited.GSI</strong> to save, or click <strong>Edit GSI</strong> to edit again.';
+        '-Edited.GSI</strong> or <strong>Edit GSI</strong>.';
     } else {
       editorNotice.innerHTML =
         '<strong>Read-Only Preview:</strong> To edit this .' +

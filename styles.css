@@ -624,9 +624,30 @@ code {
 }
 
 .table-hint-bar.is-editing {
-  background: #fffbeb;
-  border-bottom-color: #fde68a;
-  color: #92400e;
+  background: #fef2f2;
+  border-bottom-color: #fecaca;
+  color: #991b1b;
+}
+
+.text-danger {
+  color: #b91c1c;
+  font-weight: 700;
+}
+
+.caution-danger-box {
+  margin-bottom: 14px;
+  padding: 11px 13px;
+  border-radius: 8px;
+  background: #fef2f2;
+  border: 1px solid #fca5a5;
+  color: #b91c1c;
+  font-size: 13px;
+  line-height: 1.5;
+}
+
+.caution-danger-box code {
+  background: #fee2e2;
+  color: #991b1b;
 }
 
 .table-hint-bar.is-preview {
@@ -914,6 +935,12 @@ code {
   border-bottom: 1px solid #fde68a;
   font-size: 12px;
   color: #92400e;
+}
+
+.editor-notice.is-editing {
+  background: #fef2f2;
+  border-bottom-color: #fecaca;
+  color: #991b1b;
 }
 
 .checkbox-label {

@@ -12,13 +12,19 @@ A client-side web application for reading **Leica Geosystems `.GSI`** folders an
   - **Parsed Table:** Sortable, searchable, sticky-header table with row-type filtering (`Measurements WI 11` / `Headers WI 41`).
   - **CSV / TXT Preview:** Formatted `.CSV` and `.TXT` output (`Aligned Columns`, `Tab-delimited`, or `Semicolon`).
   - **Raw GSI Inspector:** Color-coded GSI words with hover tooltips showing Word Index, unit, and decoded value.
-- **Safe Read-Only & Editing Workflow:**
-  1. Loaded files open **Read-Only** to prevent accidental clicks from modifying original measurements.
-  2. Click **Edit GSI** and confirm the caution pop-up to create a temporary **`<name>-Editing`** tab in the left sidebar.
-  3. Edit values directly in the table or in the `.CSV` / `.TXT` text editor, then click **Save**.
-  4. Saving converts **`<name>-Editing`** into a read-only **`<name>-Preview`** tab, where you can review everything and click **Download `<name>-Edited.GSI`**.
-  5. To edit again, click **Edit GSI** on the preview tab.
 - **Export Options:** Download single or batch `.CSV` / `.TXT` files (separate or combined), copy to clipboard, or download `<name>-Edited.GSI` from the Preview tab.
+
+## Safe Read-Only & `.GSI` Editing Workflow
+
+> [!CAUTION]
+> **Editing `.GSI` files must be handled with extreme caution — data manipulation must be avoided at all costs.**
+> Only perform legitimate, verifiable corrections (such as fixing a mistyped Point ID or target/instrument height), verify all changes carefully before use, and always preserve the untouched original raw `.GSI` field file.
+
+1. Loaded files open **Read-Only** to prevent accidental clicks from modifying original measurements.
+2. Click **Edit GSI** and confirm the caution pop-up to create a temporary **`<name>-Editing`** tab in the left sidebar.
+3. Edit values directly in the table or in the `.CSV` / `.TXT` text editor, then click **Save** (or press `Cmd+S` / `Ctrl+S`).
+4. Saving converts **`<name>-Editing`** into a read-only **`<name>-Preview`** tab, where you can review everything and click **Download `<name>-Edited.GSI`**.
+5. To edit again, click **Edit GSI** on the preview tab.
 
 ## Running Locally
 
