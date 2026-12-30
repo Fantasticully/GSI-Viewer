@@ -1,0 +1,3427 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="description" content="Client-side Leica Geosystems .GSI (GSI-8 / GSI-16) folder reader, inspector, safe editor, and .CSV / .TXT converter." />
+  <title>Leica GSI Converter — Folder Reader &amp; CSV/TXT Exporter</title>
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%23c8102e'/%3E%3Ctext x='50%25' y='54%25' dominant-baseline='middle' text-anchor='middle' fill='white' font-family='Arial,sans-serif' font-weight='800' font-size='24'%3EGSI%3C/text%3E%3C/svg%3E" />
+  <style>
+:root {
+  --bg: #f4f6f9;
+  --surface: #ffffff;
+  --surface-alt: #f8fafc;
+  --border: #dfe5ee;
+  --border-strong: #c7d1df;
+  --text: #16202e;
+  --text-muted: #5a6a7f;
+  --accent: #c8102e; /* Leica crimson accent */
+  --accent-hover: #a50d25;
+  --accent-soft: #fdecef;
+  --teal: #0f766e;
+  --teal-soft: #e6f6f4;
+  --blue: #1d4ed8;
+  --blue-soft: #eff6ff;
+  --amber: #b45309;
+  --amber-soft: #fef3c7;
+  --radius: 10px;
+  --shadow-sm: 0 1px 2px rgba(16, 24, 40, 0.05);
+  --shadow-md: 0 6px 20px rgba(16, 24, 40, 0.08);
+  --font-sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", monospace;
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  margin: 0;
+  padding: 0;
+  height: 100%;
+  font-family: var(--font-sans);
+  color: var(--text);
+  background: var(--bg);
+  -webkit-font-smoothing: antialiased;
+}
+
+code {
+  font-family: var(--font-mono);
+  font-size: 0.9em;
+  background: #edf1f7;
+  padding: 1px 5px;
+  border-radius: 4px;
+}
+
+.hidden {
+  display: none !important;
+}
+
+.app-shell {
+  display: flex;
+  flex-direction: column;
+  height: 100vh;
+  overflow: hidden;
+}
+
+/* Topbar */
+.topbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 14px 24px;
+  background: var(--surface);
+  border-bottom: 1px solid var(--border);
+  flex-shrink: 0;
+}
+
+.brand {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+
+.brand-mark {
+  width: 42px;
+  height: 42px;
+  border-radius: 10px;
+  background: var(--accent);
+  color: #ffffff;
+  font-weight: 800;
+  font-size: 14px;
+  letter-spacing: 0.06em;
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+  box-shadow: 0 2px 8px rgba(200, 16, 46, 0.28);
+}
+
+.brand h1 {
+  margin: 0;
+  font-size: 18px;
+  font-weight: 700;
+  line-height: 1.2;
+}
+
+.subtitle {
+  margin: 2px 0 0;
+  font-size: 13px;
+  color: var(--text-muted);
+}
+
+.topbar-actions {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+/* Buttons & Inputs */
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  padding: 9px 15px;
+  border-radius: 8px;
+  font-size: 13px;
+  font-weight: 600;
+  border: 1px solid transparent;
+  cursor: pointer;
+  transition: background 0.15s ease, border-color 0.15s ease, color 0.15s ease, opacity 0.15s ease;
+  user-select: none;
+  white-space: nowrap;
+}
+
+.btn:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+.btn-sm {
+  padding: 7px 11px;
+  font-size: 12.5px;
+}
+
+.btn-primary {
+  background: var(--accent);
+  color: #ffffff;
+}
+
+.btn-primary:hover:not(:disabled) {
+  background: var(--accent-hover);
+}
+
+.btn-secondary {
+  background: var(--surface);
+  color: var(--text);
+  border-color: var(--border-strong);
+}
+
+.btn-secondary:hover:not(:disabled) {
+  background: var(--surface-alt);
+  border-color: #9fb0c7;
+}
+
+.btn-ghost {
+  background: transparent;
+  color: var(--text-muted);
+  border-color: var(--border);
+}
+
+.btn-ghost:hover:not(:disabled) {
+  background: var(--surface-alt);
+  color: var(--text);
+}
+
+.btn-teal {
+  background: var(--teal);
+  color: #ffffff;
+}
+
+.btn-teal:hover:not(:disabled) {
+  background: #0d5e58;
+}
+
+.btn-amber {
+  background: #d97706;
+  color: #ffffff;
+}
+
+.btn-amber:hover:not(:disabled) {
+  background: #b45309;
+}
+
+.input,
+.select {
+  height: 33px;
+  padding: 0 10px;
+  border: 1px solid var(--border-strong);
+  border-radius: 7px;
+  background: var(--surface);
+  color: var(--text);
+  font-size: 13px;
+  font-family: inherit;
+}
+
+.input {
+  min-width: 200px;
+}
+
+.input:focus,
+.select:focus {
+  outline: 2px solid rgba(200, 16, 46, 0.2);
+  border-color: var(--accent);
+}
+
+/* Workspace Layout */
+.workspace {
+  display: flex;
+  flex: 1;
+  min-height: 0;
+  overflow: hidden;
+}
+
+/* Sidebar */
+.sidebar {
+  width: 280px;
+  background: var(--surface);
+  border-right: 1px solid var(--border);
+  display: flex;
+  flex-direction: column;
+  flex-shrink: 0;
+}
+
+.sidebar-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 14px 16px;
+  border-bottom: 1px solid var(--border);
+}
+
+.sidebar-header h2 {
+  margin: 0;
+  font-size: 13px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: var(--text-muted);
+}
+
+.badge {
+  background: #edf1f7;
+  color: var(--text);
+  font-size: 12px;
+  font-weight: 700;
+  padding: 2px 8px;
+  border-radius: 999px;
+}
+
+.file-list {
+  flex: 1;
+  overflow-y: auto;
+  padding: 10px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.sidebar-empty {
+  padding: 24px 14px;
+  text-align: center;
+  font-size: 13px;
+  color: var(--text-muted);
+  line-height: 1.5;
+}
+
+.file-item {
+  width: 100%;
+  text-align: left;
+  padding: 10px 12px;
+  border-radius: 8px;
+  border: 1px solid transparent;
+  background: transparent;
+  cursor: pointer;
+  transition: background 0.12s ease, border-color 0.12s ease;
+}
+
+.file-item:hover {
+  background: var(--surface-alt);
+  border-color: var(--border);
+}
+
+.file-item.active {
+  background: var(--accent-soft);
+  border-color: #f3b7c2;
+}
+
+.file-item-editing {
+  border-left: 3px solid #d97706;
+  background: #fffbeb;
+}
+
+.file-item-editing.active {
+  background: #fef3c7;
+  border-color: #f59e0b;
+}
+
+.file-item-preview {
+  border-left: 3px solid var(--teal);
+  background: #f0fdfa;
+}
+
+.file-item-preview.active {
+  background: #ccfbf1;
+  border-color: var(--teal);
+}
+
+.file-item-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+}
+
+.file-item-close {
+  border: none;
+  background: transparent;
+  color: var(--text-muted);
+  font-size: 15px;
+  line-height: 1;
+  padding: 2px 5px;
+  border-radius: 4px;
+  cursor: pointer;
+}
+
+.file-item-close:hover {
+  background: rgba(0, 0, 0, 0.08);
+  color: var(--text);
+}
+
+.file-item-name {
+  display: block;
+  font-size: 13.5px;
+  font-weight: 600;
+  color: var(--text);
+  word-break: break-all;
+}
+
+.file-item-meta {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-top: 5px;
+  flex-wrap: wrap;
+}
+
+.tag {
+  display: inline-block;
+  font-size: 11px;
+  font-weight: 600;
+  padding: 1px 6px;
+  border-radius: 5px;
+}
+
+.tag-ts {
+  background: var(--blue-soft);
+  color: var(--blue);
+}
+
+.tag-level {
+  background: var(--teal-soft);
+  color: var(--teal);
+}
+
+.tag-general {
+  background: #edf1f7;
+  color: var(--text-muted);
+}
+
+.tag-count {
+  background: #f1f5f9;
+  color: var(--text-muted);
+}
+
+.tag-modified {
+  background: var(--amber-soft);
+  color: var(--amber);
+}
+
+.tag-readonly {
+  background: #edf1f7;
+  color: #475569;
+}
+
+.tag-editing {
+  background: #fef3c7;
+  color: #b45309;
+  border: 1px solid #fcd34d;
+}
+
+.tag-saved {
+  background: var(--teal-soft);
+  color: var(--teal);
+  border: 1px solid #99f6e4;
+}
+
+.batch-panel {
+  padding: 12px 14px 16px;
+  border-top: 1px solid var(--border);
+  background: var(--surface-alt);
+}
+
+.batch-panel h3 {
+  margin: 0 0 8px;
+  font-size: 12px;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: var(--text-muted);
+}
+
+.batch-buttons {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 6px;
+}
+
+/* Main Content */
+.main-content {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  padding: 20px 24px;
+}
+
+/* Dropzone */
+.dropzone {
+  flex: 1;
+  display: grid;
+  place-items: center;
+  border: 2px dashed var(--border-strong);
+  border-radius: 14px;
+  background: var(--surface);
+  transition: border-color 0.15s ease, background 0.15s ease;
+}
+
+.dropzone.drag-over {
+  border-color: var(--accent);
+  background: var(--accent-soft);
+}
+
+.dropzone-card {
+  max-width: 560px;
+  text-align: center;
+  padding: 32px;
+}
+
+.dropzone-icon {
+  width: 72px;
+  height: 72px;
+  margin: 0 auto 16px;
+  border-radius: 16px;
+  background: var(--accent-soft);
+  color: var(--accent);
+  display: grid;
+  place-items: center;
+}
+
+.dropzone-card h2 {
+  margin: 0 0 10px;
+  font-size: 20px;
+}
+
+.dropzone-card p {
+  margin: 0 0 22px;
+  font-size: 14px;
+  color: var(--text-muted);
+  line-height: 1.6;
+}
+
+.dropzone-actions {
+  display: flex;
+  justify-content: center;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.format-hints {
+  margin-top: 24px;
+  padding-top: 16px;
+  border-top: 1px solid var(--border);
+  font-size: 12.5px;
+  color: var(--text-muted);
+  line-height: 1.5;
+}
+
+/* Viewer */
+.viewer {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  gap: 14px;
+}
+
+.summary-grid {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 12px;
+  flex-shrink: 0;
+}
+
+.stat-card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 12px 15px;
+  box-shadow: var(--shadow-sm);
+}
+
+.stat-card-equipment {
+  border-color: #f3b7c2;
+  background: linear-gradient(180deg, #fffafa 0%, #ffffff 100%);
+}
+
+.stat-value-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 4px;
+}
+
+.stat-value-row .stat-value {
+  margin-top: 0;
+}
+
+.stat-sub {
+  display: block;
+  margin-top: 2px;
+  font-size: 11px;
+  color: var(--text-muted);
+}
+
+.stat-label {
+  display: block;
+  font-size: 11.5px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--text-muted);
+}
+
+.stat-value {
+  display: block;
+  margin-top: 4px;
+  font-size: 15px;
+  font-weight: 700;
+  color: var(--text);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* Toolbar */
+.toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+  flex-shrink: 0;
+}
+
+.tabs {
+  display: inline-flex;
+  background: #e9eef5;
+  padding: 3px;
+  border-radius: 9px;
+  gap: 2px;
+}
+
+.tab {
+  border: none;
+  background: transparent;
+  padding: 7px 14px;
+  border-radius: 7px;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--text-muted);
+  cursor: pointer;
+  transition: background 0.15s ease, color 0.15s ease;
+}
+
+.tab.active {
+  background: var(--surface);
+  color: var(--text);
+  box-shadow: var(--shadow-sm);
+}
+
+.toolbar-controls {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+/* Tab Panels */
+.tab-panel {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  overflow: hidden;
+  box-shadow: var(--shadow-sm);
+}
+
+/* Data Table */
+.table-hint-bar {
+  padding: 8px 14px;
+  background: var(--surface-alt);
+  border-bottom: 1px solid var(--border);
+  font-size: 12px;
+  color: var(--text-muted);
+}
+
+.table-hint-bar.is-editing {
+  background: #fef2f2;
+  border-bottom-color: #fecaca;
+  color: #991b1b;
+}
+
+.text-danger {
+  color: #b91c1c;
+  font-weight: 700;
+}
+
+.caution-danger-box {
+  margin-bottom: 14px;
+  padding: 11px 13px;
+  border-radius: 8px;
+  background: #fef2f2;
+  border: 1px solid #fca5a5;
+  color: #b91c1c;
+  font-size: 13px;
+  line-height: 1.5;
+}
+
+.caution-danger-box code {
+  background: #fee2e2;
+  color: #991b1b;
+}
+
+.table-hint-bar.is-preview {
+  background: var(--teal-soft);
+  border-bottom-color: #99f6e4;
+  color: #115e59;
+}
+
+.table-wrapper {
+  flex: 1;
+  overflow: auto;
+}
+
+.data-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 13px;
+}
+
+.data-table thead th {
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  background: #f1f5f9;
+  color: var(--text);
+  font-weight: 700;
+  text-align: left;
+  padding: 10px 12px;
+  border-bottom: 1px solid var(--border-strong);
+  white-space: nowrap;
+  cursor: pointer;
+  user-select: none;
+}
+
+.data-table thead th:hover {
+  background: #e6ecf5;
+}
+
+.th-wi {
+  display: inline-block;
+  font-family: var(--font-mono);
+  font-size: 10.5px;
+  font-weight: 600;
+  color: var(--text-muted);
+  margin-left: 4px;
+}
+
+.data-table tbody td {
+  padding: 8px 12px;
+  border-bottom: 1px solid #eef2f7;
+  white-space: nowrap;
+}
+
+.data-table tbody tr:hover {
+  background: #f8fafc;
+}
+
+.data-table tbody tr.row-header {
+  background: #fffbeb;
+}
+
+.data-table tbody tr.row-header:hover {
+  background: #fef3c7;
+}
+
+.cell-mono {
+  font-family: var(--font-mono);
+  font-size: 12.5px;
+}
+
+.cell-num {
+  font-family: var(--font-mono);
+  font-size: 12.5px;
+  text-align: right;
+}
+
+.cell-editable {
+  cursor: text;
+  transition: background 0.12s ease;
+}
+
+.cell-editable:hover {
+  background: #eef6ff;
+}
+
+.cell-modified {
+  background: #fef9c3 !important;
+  box-shadow: inset 0 -2px 0 #d97706;
+}
+
+.cell-editor-input {
+  width: 100%;
+  min-width: 90px;
+  padding: 3px 6px;
+  font-family: var(--font-mono);
+  font-size: 12.5px;
+  border: 1.5px solid var(--accent);
+  border-radius: 4px;
+  background: #ffffff;
+  color: var(--text);
+  outline: none;
+}
+
+.row-type-pill {
+  display: inline-block;
+  font-size: 11px;
+  font-weight: 600;
+  padding: 2px 7px;
+  border-radius: 999px;
+}
+
+.row-type-measurement {
+  background: var(--teal-soft);
+  color: var(--teal);
+}
+
+.row-type-header {
+  background: var(--amber-soft);
+  color: var(--amber);
+}
+
+.row-type-other {
+  background: #edf1f7;
+  color: var(--text-muted);
+}
+
+.panel-footer {
+  padding: 9px 14px;
+  border-top: 1px solid var(--border);
+  background: var(--surface-alt);
+  font-size: 12.5px;
+  color: var(--text-muted);
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+
+/* Raw Inspector */
+.raw-legend {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+  padding: 10px 14px;
+  background: var(--surface-alt);
+  border-bottom: 1px solid var(--border);
+  font-size: 12.5px;
+  color: var(--text-muted);
+}
+
+.legend-pills {
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+.pill {
+  font-size: 11px;
+  font-weight: 600;
+  padding: 2px 8px;
+  border-radius: 5px;
+}
+
+.pill-id {
+  background: #f3e8ff;
+  color: #6b21a8;
+}
+
+.pill-angle {
+  background: var(--blue-soft);
+  color: var(--blue);
+}
+
+.pill-dist {
+  background: var(--teal-soft);
+  color: var(--teal);
+}
+
+.pill-coord {
+  background: var(--accent-soft);
+  color: var(--accent);
+}
+
+.raw-inspector {
+  flex: 1;
+  overflow: auto;
+  padding: 12px 14px;
+  font-family: var(--font-mono);
+  font-size: 12.5px;
+  line-height: 1.8;
+}
+
+.raw-line {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+  padding: 2px 4px;
+  border-radius: 5px;
+}
+
+.raw-line:hover {
+  background: #f8fafc;
+}
+
+.raw-line-num {
+  min-width: 34px;
+  text-align: right;
+  color: #94a3b8;
+  user-select: none;
+  flex-shrink: 0;
+}
+
+.raw-tokens {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.gsi-token {
+  padding: 1px 6px;
+  border-radius: 4px;
+  border: 1px solid transparent;
+  cursor: help;
+}
+
+.gsi-token.tok-id {
+  background: #f3e8ff;
+  color: #6b21a8;
+  border-color: #e9d5ff;
+}
+
+.gsi-token.tok-angle {
+  background: var(--blue-soft);
+  color: var(--blue);
+  border-color: #dbeafe;
+}
+
+.gsi-token.tok-dist {
+  background: var(--teal-soft);
+  color: var(--teal);
+  border-color: #ccfbf1;
+}
+
+.gsi-token.tok-coord {
+  background: var(--accent-soft);
+  color: var(--accent);
+  border-color: #fecdd3;
+}
+
+.gsi-token.tok-other {
+  background: #f1f5f9;
+  color: #334155;
+  border-color: #e2e8f0;
+}
+
+.gsi-token.tok-modified {
+  outline: 2px solid #d97706;
+  outline-offset: 1px;
+}
+
+/* Export Preview & Editor */
+.preview-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 10px 14px;
+  background: var(--surface-alt);
+  border-bottom: 1px solid var(--border);
+  flex-wrap: wrap;
+}
+
+.preview-mode-group,
+.preview-actions-group {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.editor-notice {
+  padding: 8px 14px;
+  background: #fffbeb;
+  border-bottom: 1px solid #fde68a;
+  font-size: 12px;
+  color: #92400e;
+}
+
+.editor-notice.is-editing {
+  background: #fef2f2;
+  border-bottom-color: #fecaca;
+  color: #991b1b;
+}
+
+.checkbox-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  font-size: 13px;
+  color: var(--text);
+  cursor: pointer;
+}
+
+.export-editor {
+  flex: 1;
+  width: 100%;
+  margin: 0;
+  padding: 14px 16px;
+  border: none;
+  resize: none;
+  outline: none;
+  font-family: var(--font-mono);
+  font-size: 12.5px;
+  line-height: 1.55;
+  background: #0f172a;
+  color: #e2e8f0;
+  white-space: pre;
+  overflow: auto;
+}
+
+.export-editor[readonly] {
+  background: #111827;
+  color: #cbd5e1;
+}
+
+/* Caution Modal */
+.modal-backdrop {
+  position: fixed;
+  inset: 0;
+  background: rgba(15, 23, 42, 0.52);
+  backdrop-filter: blur(2px);
+  display: grid;
+  place-items: center;
+  padding: 20px;
+  z-index: 200;
+}
+
+.modal-card {
+  width: 100%;
+  max-width: 480px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  box-shadow: 0 20px 50px rgba(15, 23, 42, 0.25);
+  overflow: hidden;
+}
+
+.modal-header {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 18px 20px 14px;
+  border-bottom: 1px solid var(--border);
+  background: #fffbeb;
+}
+
+.modal-icon {
+  width: 44px;
+  height: 44px;
+  border-radius: 11px;
+  background: #fef3c7;
+  color: #d97706;
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+}
+
+.modal-header h2 {
+  margin: 0;
+  font-size: 16.5px;
+  font-weight: 700;
+  color: var(--text);
+}
+
+.modal-subtitle {
+  margin: 2px 0 0;
+  font-size: 12.5px;
+  color: #92400e;
+}
+
+.modal-body {
+  padding: 16px 20px;
+  font-size: 13.5px;
+  line-height: 1.55;
+  color: var(--text);
+}
+
+.modal-body p {
+  margin: 0 0 12px;
+}
+
+.modal-list {
+  margin: 0;
+  padding-left: 18px;
+  color: var(--text-muted);
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.modal-list strong {
+  color: var(--text);
+}
+
+.modal-footer {
+  display: flex;
+  justify-content: flex-end;
+  gap: 10px;
+  padding: 14px 20px;
+  border-top: 1px solid var(--border);
+  background: var(--surface-alt);
+}
+
+/* Toast */
+.toast {
+  position: fixed;
+  right: 22px;
+  bottom: 22px;
+  background: #16202e;
+  color: #ffffff;
+  padding: 10px 16px;
+  border-radius: 9px;
+  font-size: 13px;
+  font-weight: 500;
+  box-shadow: var(--shadow-md);
+  z-index: 100;
+}
+
+/* Responsive */
+@media (max-width: 1200px) {
+  .summary-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 960px) {
+  .workspace {
+    flex-direction: column;
+  }
+
+  .sidebar {
+    width: 100%;
+    max-height: 200px;
+    border-right: none;
+    border-bottom: 1px solid var(--border);
+  }
+
+  .summary-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+  </style>
+</head>
+<body>
+  <div class="app-shell">
+    <!-- Top Header -->
+    <header class="topbar">
+      <div class="brand">
+        <div class="brand-mark" aria-hidden="true">GSI</div>
+        <div>
+          <h1>Leica GSI Reader &amp; Converter</h1>
+          <p class="subtitle">Read Leica Geosystems <code>.GSI</code> folders (GSI-8 / GSI-16) and export to <code>.CSV</code> or <code>.TXT</code></p>
+        </div>
+      </div>
+
+      <div class="topbar-actions">
+        <label class="btn btn-primary" for="folderInput">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"/></svg>
+          Open GSI Folder
+        </label>
+        <input id="folderInput" type="file" webkitdirectory directory multiple hidden />
+
+        <label class="btn btn-secondary" for="fileInput">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>
+          Select Files
+        </label>
+        <input id="fileInput" type="file" accept=".gsi,.GSI" multiple hidden />
+
+        <button id="clearAllBtn" class="btn btn-ghost" type="button" disabled>Clear</button>
+      </div>
+    </header>
+
+    <!-- Main Workspace -->
+    <div class="workspace">
+      <!-- Sidebar: Loaded Files -->
+      <aside class="sidebar">
+        <div class="sidebar-header">
+          <h2>Loaded GSI Files</h2>
+          <span id="fileCountBadge" class="badge">0</span>
+        </div>
+
+        <div id="fileList" class="file-list">
+          <div class="sidebar-empty">
+            No <code>.GSI</code> files loaded yet. Choose a folder or drag &amp; drop files here.
+          </div>
+        </div>
+
+        <div id="batchExportPanel" class="batch-panel hidden">
+          <h3>Batch Export (All Files)</h3>
+          <div class="batch-buttons">
+            <button id="exportAllCsvBtn" class="btn btn-sm btn-secondary" type="button">All as Separate .CSV</button>
+            <button id="exportAllTxtBtn" class="btn btn-sm btn-secondary" type="button">All as Separate .TXT</button>
+            <button id="exportCombinedCsvBtn" class="btn btn-sm btn-ghost" type="button">Combined .CSV</button>
+            <button id="exportCombinedTxtBtn" class="btn btn-sm btn-ghost" type="button">Combined .TXT</button>
+          </div>
+        </div>
+      </aside>
+
+      <!-- Main Content Area -->
+      <main class="main-content">
+        <!-- Empty / Dropzone State -->
+        <section id="dropZone" class="dropzone">
+          <div class="dropzone-card">
+            <div class="dropzone-icon" aria-hidden="true">
+              <svg width="42" height="42" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"/>
+                <line x1="12" y1="11" x2="12" y2="17"/>
+                <polyline points="9 14 12 11 15 14"/>
+              </svg>
+            </div>
+            <h2>Drop a folder or <code>.GSI</code> files here</h2>
+            <p>
+              Supports Leica Total Stations (TS10, TS16, etc.) and Digital Levels (DNA03, LS10/LS15) in both <strong>GSI-8</strong> and <strong>GSI-16</strong> formats. All processing happens locally in your browser — original files are never modified.
+            </p>
+            <div class="dropzone-actions">
+              <label class="btn btn-primary" for="folderInput">Choose GSI Folder</label>
+              <label class="btn btn-secondary" for="fileInput">Choose Individual .GSI Files</label>
+            </div>
+            <div class="format-hints">
+              <span><strong>Word Indices:</strong> 11 (Point ID), 21/22 (Hz/V), 31/32 (Distances), 331/332 (Leveling Staff), 573/574 (Balance/Total), 81–88 (Coordinates &amp; Heights)</span>
+            </div>
+          </div>
+        </section>
+
+        <!-- Active File Viewer -->
+        <section id="viewerSection" class="viewer hidden">
+          <!-- Summary Bar -->
+          <div class="summary-grid">
+            <div class="stat-card">
+              <span class="stat-label">Active File</span>
+              <div class="stat-value-row">
+                <strong id="statFileName" class="stat-value">—</strong>
+                <span id="modeBadge" class="tag tag-readonly">Read-Only</span>
+                <span id="modifiedBadge" class="tag tag-modified hidden">Modified</span>
+              </div>
+            </div>
+            <div class="stat-card stat-card-equipment">
+              <span class="stat-label">Equipment Used</span>
+              <strong id="statEquipment" class="stat-value">—</strong>
+              <span id="statEquipmentSource" class="stat-sub"></span>
+            </div>
+            <div class="stat-card">
+              <span class="stat-label">Instrument Type</span>
+              <strong id="statInstrument" class="stat-value">—</strong>
+            </div>
+            <div class="stat-card">
+              <span class="stat-label">Format</span>
+              <strong id="statFormat" class="stat-value">—</strong>
+            </div>
+            <div class="stat-card">
+              <span class="stat-label">Records</span>
+              <strong id="statRecords" class="stat-value">—</strong>
+            </div>
+          </div>
+
+          <!-- Controls Toolbar -->
+          <div class="toolbar">
+            <div class="tabs" role="tablist">
+              <button class="tab active" data-tab="table" role="tab" aria-selected="true" type="button">Parsed Table</button>
+              <button class="tab" data-tab="preview" role="tab" aria-selected="false" type="button" id="previewTabBtn">CSV / TXT</button>
+              <button class="tab" data-tab="raw" role="tab" aria-selected="false" type="button">Raw GSI Inspector</button>
+            </div>
+
+            <div class="toolbar-controls">
+              <input id="searchInput" class="input" type="search" placeholder="Search points, codes, values..." />
+
+              <select id="rowFilterSelect" class="select" aria-label="Filter row type">
+                <option value="all">All Rows</option>
+                <option value="measurement">Measurements (WI 11)</option>
+                <option value="header">Headers / Codes (WI 41)</option>
+              </select>
+
+              <select id="txtDelimiterSelect" class="select" aria-label="TXT format style">
+                <option value="aligned" selected>TXT: Aligned Columns</option>
+                <option value="tab">TXT: Tab-delimited</option>
+                <option value="semicolon">TXT: Semicolon (;)</option>
+              </select>
+
+              <button id="startEditBtn" class="btn btn-amber btn-sm" type="button">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/></svg>
+                Edit GSI
+              </button>
+              <button id="saveEditBtn" class="btn btn-teal btn-sm hidden" type="button">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"/><polyline points="17 21 17 13 7 13 7 21"/><polyline points="7 3 7 8 15 8"/></svg>
+                Save
+              </button>
+              <button id="exportGsiBtn" class="btn btn-teal btn-sm hidden" type="button">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+                <span id="exportGsiBtnLabel">Download Edited .GSI</span>
+              </button>
+              <button id="exportCsvBtn" class="btn btn-primary btn-sm" type="button">Download .CSV</button>
+              <button id="exportTxtBtn" class="btn btn-secondary btn-sm" type="button">Download .TXT</button>
+              <button id="resetFileBtn" class="btn btn-ghost btn-sm hidden" type="button" title="Reset temporary editing copy back to original data">Reset</button>
+              <button id="copyBtn" class="btn btn-ghost btn-sm" type="button">Copy</button>
+            </div>
+          </div>
+
+          <!-- Tab 1: Parsed Table -->
+          <div id="tabTable" class="tab-panel active">
+            <div id="tableHintBar" class="table-hint-bar">
+              <span><strong>Read-Only View:</strong> Original data is protected from accidental edits. Click <strong>Edit GSI</strong> to create a temporary editable copy.</span>
+            </div>
+            <div class="table-wrapper">
+              <table id="dataTable" class="data-table">
+                <thead id="tableHead"></thead>
+                <tbody id="tableBody"></tbody>
+              </table>
+            </div>
+            <div id="tableFooter" class="panel-footer"></div>
+          </div>
+
+          <!-- Tab 2: Raw GSI Inspector -->
+          <div id="tabRaw" class="tab-panel hidden">
+            <div class="raw-legend">
+              <span>Hover any GSI word to see its Word Index, unit code, and decoded value.</span>
+              <span class="legend-pills">
+                <span class="pill pill-id">11 / 41 Block</span>
+                <span class="pill pill-angle">21–25 Angles</span>
+                <span class="pill pill-dist">31–33 / 57 Distances</span>
+                <span class="pill pill-coord">81–88 Coords/Heights</span>
+              </span>
+            </div>
+            <div id="rawInspector" class="raw-inspector"></div>
+          </div>
+
+          <!-- Tab 3: Edit CSV / TXT -->
+          <div id="tabPreview" class="tab-panel hidden">
+            <div class="preview-bar">
+              <div class="preview-mode-group">
+                <button class="btn btn-sm btn-primary" data-preview="csv" type="button" id="previewCsvBtn">Edit .CSV</button>
+                <button class="btn btn-sm btn-secondary" data-preview="txt" type="button" id="previewTxtBtn">Edit .TXT</button>
+              </div>
+              <div class="preview-actions-group">
+                <label class="checkbox-label" id="includeMetaColsWrap">
+                  <input type="checkbox" id="includeMetaColsCheckbox" checked />
+                  Include Block &amp; Row Type
+                </label>
+                <button id="applyTextEditsBtn" class="btn btn-sm btn-teal" type="button">Apply Edits to .GSI</button>
+                <button id="revertTextEditsBtn" class="btn btn-sm btn-ghost" type="button">Discard Draft</button>
+              </div>
+            </div>
+            <div id="editorNotice" class="editor-notice">
+              Edit the CSV/TXT text below and click <strong>Save</strong> to switch to the read-only Preview tab.
+            </div>
+            <textarea id="exportEditor" class="export-editor" spellcheck="false" wrap="off" aria-label="Editable CSV or TXT content"></textarea>
+          </div>
+        </section>
+      </main>
+    </div>
+
+    <!-- Caution Confirmation Modal -->
+    <div id="editCautionModal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="cautionModalTitle">
+      <div class="modal-card">
+        <div class="modal-header">
+          <div class="modal-icon" aria-hidden="true">
+            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/>
+              <line x1="12" y1="9" x2="12" y2="13"/>
+              <line x1="12" y1="17" x2="12.01" y2="17"/>
+            </svg>
+          </div>
+          <div>
+            <h2 id="cautionModalTitle">Caution: Editing Surveying Data</h2>
+            <p class="modal-subtitle">Please review before modifying field measurements</p>
+          </div>
+        </div>
+        <div class="modal-body">
+          <div class="caution-danger-box" role="alert">
+            <strong>WARNING:</strong> Editing <code>.GSI</code> files must be done with extreme caution. <strong>Data manipulation must be avoided at all costs.</strong> Only apply legitimate, verifiable corrections and always retain the original raw survey data.
+          </div>
+          <p>
+            You are about to open a temporary editing copy of <strong id="cautionFileName"></strong>.
+            Please verify every change carefully before use.
+          </p>
+          <ul class="modal-list">
+            <li>A temporary tab named <strong id="cautionEditingTabName"></strong> will be added to the left sidebar.</li>
+            <li>Your original <code>.GSI</code> file remains <strong>read-only and untouched</strong>.</li>
+            <li>Clicking <strong>Save</strong> switches to a read-only <strong>Preview</strong> tab where you can download <strong id="cautionOutputFileName"></strong>.</li>
+          </ul>
+        </div>
+        <div class="modal-footer">
+          <button id="cancelEditModalBtn" class="btn btn-secondary" type="button">Cancel</button>
+          <button id="confirmEditModalBtn" class="btn btn-amber" type="button">I Understand — Start Editing</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Toast Notification -->
+    <div id="toast" class="toast hidden" role="status" aria-live="polite"></div>
+  </div>
+
+  <script>
+/**
+ * Leica Geosystems GSI (Geo Serial Interface) Parser & Exporter
+ * Supports GSI-8 and GSI-16 formats for Total Stations and Digital Levels.
+ */
+
+const GSI_WORD_DEFINITIONS = {
+  '11': { label: 'Point ID', shortLabel: 'Point ID', type: 'id' },
+  '12': { label: 'Instrument Serial No.', shortLabel: 'Serial No.', type: 'text' },
+  '13': { label: 'Instrument Type', shortLabel: 'Instrument', type: 'text' },
+  '18': { label: 'Time (Format 1)', shortLabel: 'Time', type: 'time' },
+  '19': { label: 'Date / Time', shortLabel: 'Date/Time', type: 'datetime' },
+  '21': { label: 'Horizontal Angle (Hz)', shortLabel: 'Hz Angle', type: 'angle' },
+  '22': { label: 'Vertical Angle (V)', shortLabel: 'V Angle', type: 'angle' },
+  '25': { label: 'Hz Angle (Unoriented)', shortLabel: 'Hz (Unor.)', type: 'angle' },
+  '31': { label: 'Slope Distance', shortLabel: 'Slope Dist', type: 'distance' },
+  '32': { label: 'Horizontal Distance', shortLabel: 'Horiz Dist', type: 'distance' },
+  '33': { label: 'Height Difference / Staff', shortLabel: 'Height Diff', type: 'distance' },
+  '331': { label: 'Backsight Staff Reading', shortLabel: 'Backsight', type: 'distance' },
+  '332': { label: 'Foresight Staff Reading', shortLabel: 'Foresight', type: 'distance' },
+  '333': { label: 'Intermediate Sight', shortLabel: 'Inter. Sight', type: 'distance' },
+  '335': { label: 'Backsight 2 Reading', shortLabel: 'Backsight 2', type: 'distance' },
+  '336': { label: 'Foresight 2 Reading', shortLabel: 'Foresight 2', type: 'distance' },
+  '41': { label: 'Code / Block Header', shortLabel: 'Code', type: 'code' },
+  '42': { label: 'Info 1', shortLabel: 'Info 1', type: 'text' },
+  '43': { label: 'Info 2', shortLabel: 'Info 2', type: 'text' },
+  '44': { label: 'Info 3', shortLabel: 'Info 3', type: 'text' },
+  '45': { label: 'Info 4', shortLabel: 'Info 4', type: 'text' },
+  '46': { label: 'Info 5', shortLabel: 'Info 5', type: 'text' },
+  '47': { label: 'Info 6', shortLabel: 'Info 6', type: 'text' },
+  '48': { label: 'Info 7', shortLabel: 'Info 7', type: 'text' },
+  '49': { label: 'Info 8', shortLabel: 'Info 8', type: 'text' },
+  '51': { label: 'Constants (PPM / Prism)', shortLabel: 'PPM/Prism', type: 'constants' },
+  '52': { label: 'Measurements / Std Dev', shortLabel: 'Meas/StdDev', type: 'text' },
+  '53': { label: 'Deviation', shortLabel: 'Deviation', type: 'distance' },
+  '57': { label: 'Leveling Info', shortLabel: 'Level Info', type: 'distance' },
+  '571': { label: 'Standard Deviation', shortLabel: 'Std Dev', type: 'distance' },
+  '572': { label: 'Reading Difference', shortLabel: 'Diff', type: 'distance' },
+  '573': { label: 'Distance Balance', shortLabel: 'Dist Balance', type: 'distance' },
+  '574': { label: 'Total Distance', shortLabel: 'Total Dist', type: 'distance' },
+  '58': { label: 'Prism Constant', shortLabel: 'Prism Const', type: 'distance' },
+  '59': { label: 'PPM', shortLabel: 'PPM', type: 'text' },
+  '71': { label: 'Point Code', shortLabel: 'Pt Code', type: 'text' },
+  '72': { label: 'Attribute 1', shortLabel: 'Attr 1', type: 'text' },
+  '73': { label: 'Attribute 2', shortLabel: 'Attr 2', type: 'text' },
+  '74': { label: 'Attribute 3', shortLabel: 'Attr 3', type: 'text' },
+  '75': { label: 'Attribute 4', shortLabel: 'Attr 4', type: 'text' },
+  '81': { label: 'Target Easting (E)', shortLabel: 'Easting (E)', type: 'coord' },
+  '82': { label: 'Target Northing (N)', shortLabel: 'Northing (N)', type: 'coord' },
+  '83': { label: 'Target Elevation (H)', shortLabel: 'Elevation (H)', type: 'coord' },
+  '84': { label: 'Station Easting (E0)', shortLabel: 'Stn Easting', type: 'coord' },
+  '85': { label: 'Station Northing (N0)', shortLabel: 'Stn Northing', type: 'coord' },
+  '86': { label: 'Station Elevation (H0)', shortLabel: 'Stn Elev', type: 'coord' },
+  '87': { label: 'Target Height (hr)', shortLabel: 'Target Ht', type: 'distance' },
+  '88': { label: 'Instrument Height (hi)', shortLabel: 'Inst Ht', type: 'distance' },
+};
+
+const GSI_UNIT_MAP = {
+  '0': { unit: 'm', divisor: 1000, decimals: 3, kind: 'length' },
+  '1': { unit: 'ft', divisor: 1000, decimals: 3, kind: 'length' },
+  '2': { unit: 'gon', divisor: 100000, decimals: 5, kind: 'angle' },
+  '3': { unit: 'deg', divisor: 100000, decimals: 5, kind: 'angle' },
+  '4': { unit: 'DMS', divisor: 1, decimals: 1, kind: 'dms' },
+  '5': { unit: 'mil', divisor: 10000, decimals: 4, kind: 'angle' },
+  '6': { unit: 'm', divisor: 10000, decimals: 4, kind: 'length' },
+  '7': { unit: 'ft', divisor: 10000, decimals: 4, kind: 'length' },
+  '8': { unit: 'm', divisor: 100000, decimals: 5, kind: 'length' },
+};
+
+/**
+ * Strip leading zeros from alphanumeric IDs while preserving "0" or decimal strings.
+ */
+function trimLeadingZeros(str) {
+  const cleaned = str.trim();
+  if (!cleaned) return '';
+  if (/^\?\.*/.test(cleaned)) return cleaned;
+  const trimmed = cleaned.replace(/^0+(?=[A-Za-z0-9])/, '');
+  return trimmed === '' ? '0' : trimmed;
+}
+
+/**
+ * Format sexagesimal angle value (unit code 4).
+ * Standard GSI-8: DDDMMSSs (8 digits) -> DDD°MM'SS.s"
+ * GSI-16: can have more trailing decimal digits.
+ */
+function formatDMS(sign, rawDigits) {
+  const digits = rawDigits.trim();
+  if (!/^\d+$/.test(digits) || digits.length < 7) {
+    return (sign === '-' ? '-' : '') + digits;
+  }
+  const deg = digits.slice(0, 3);
+  const min = digits.slice(3, 5);
+  const secInt = digits.slice(5, 7);
+  const secFrac = digits.slice(7) || '0';
+  const prefix = sign === '-' ? '-' : '';
+  return `${prefix}${parseInt(deg, 10)}°${min}'${secInt}.${secFrac}"`;
+}
+
+/**
+ * Convert sexagesimal angle to decimal degrees for numeric analysis if needed.
+ */
+function dmsToDecimal(sign, rawDigits) {
+  const digits = rawDigits.trim();
+  if (!/^\d+$/.test(digits) || digits.length < 7) return null;
+  const deg = parseInt(digits.slice(0, 3), 10);
+  const min = parseInt(digits.slice(3, 5), 10);
+  const sec = parseFloat(`${digits.slice(5, 7)}.${digits.slice(7) || '0'}`);
+  const val = deg + min / 60 + sec / 3600;
+  return sign === '-' ? -val : val;
+}
+
+/**
+ * Format WI 19 (Date/Time: MMDDHHMM in GSI-8).
+ */
+function formatDateTime(rawDigits) {
+  const d = rawDigits.trim();
+  if (/^\d{8}$/.test(d)) {
+    return `${d.slice(0, 2)}-${d.slice(2, 4)} ${d.slice(4, 6)}:${d.slice(6, 8)}`;
+  }
+  return d;
+}
+
+/**
+ * Tokenize a single GSI line into raw word strings.
+ * Handles spaces embedded inside text words (e.g., `47....+TS10 3"  `).
+ */
+function tokenizeGSILine(line) {
+  const isGSI16 = line.startsWith('*');
+  const content = isGSI16 ? line.slice(1) : line;
+
+  // Find all start indices of GSI words:
+  // A GSI word starts at index 0 or right after whitespace, with:
+  // 2 digits (WI) + 4 info chars ([0-9A-Za-z.]) + sign/start char ([+-] or digit for rare un-signed words like 88..00000001510)
+  const wordStartRegex = /(?:^|\s)(\d{2}[0-9A-Za-z.]{4}(?:[+-]|\d{8,}))/g;
+  const starts = [];
+  let match;
+
+  while ((match = wordStartRegex.exec(content)) !== null) {
+    const startIdx = match.index + (match[0].startsWith(' ') || match[0].startsWith('\t') ? 1 : 0);
+    starts.push(startIdx);
+  }
+
+  if (starts.length === 0) {
+    return { isGSI16, rawWords: [] };
+  }
+
+  const rawWords = [];
+  for (let i = 0; i < starts.length; i++) {
+    const start = starts[i];
+    const end = i + 1 < starts.length ? starts[i + 1] : content.length;
+    const token = content.slice(start, end).trimEnd();
+    if (token.length >= 7) {
+      rawWords.push(token);
+    }
+  }
+
+  return { isGSI16, rawWords };
+}
+
+/**
+ * Parse a single GSI word token into structured metadata and decoded value.
+ */
+function parseGSIWord(token, isGSI16) {
+  const wi = token.slice(0, 2);
+  const info = token.slice(2, 6);
+  let sign = token.slice(6, 7);
+  let rawData = token.slice(7);
+
+  // Handle rare malformed/unsigned numeric words like `88..00000001510`
+  if (sign !== '+' && sign !== '-') {
+    rawData = token.slice(6);
+    sign = '+';
+  }
+
+  const isBlockWord = wi === '11' || wi === '41';
+  const blockNumber = isBlockWord ? info : null;
+
+  // Determine extended WI key (e.g., 331, 332, 573, 574)
+  const extChar = info[0];
+  const extWi = !isBlockWord && extChar !== '.' && GSI_WORD_DEFINITIONS[wi + extChar]
+    ? wi + extChar
+    : wi;
+
+  const def = GSI_WORD_DEFINITIONS[extWi] || GSI_WORD_DEFINITIONS[wi] || {
+    label: `WI ${extWi}`,
+    shortLabel: `WI ${extWi}`,
+    type: 'unknown',
+  };
+
+  const unitCode = !isBlockWord ? info[3] : '.';
+  const unitInfo = GSI_UNIT_MAP[unitCode] || null;
+
+  let formatted = rawData.trim();
+  let numericValue = null;
+  let unit = unitInfo ? unitInfo.unit : '';
+
+  if (def.type === 'id') {
+    formatted = trimLeadingZeros(rawData);
+  } else if (def.type === 'code') {
+    formatted = trimLeadingZeros(rawData);
+  } else if (def.type === 'datetime') {
+    formatted = formatDateTime(rawData);
+    unit = '';
+  } else if (def.type === 'constants') {
+    // e.g., +0020+000 -> PPM: +20, Prism: +0 mm
+    const m = (sign + rawData).match(/^([+-]\d{4})([+-]\d{3,})$/);
+    if (m) {
+      const ppm = parseInt(m[1], 10);
+      const prism = parseInt(m[2], 10);
+      formatted = `${ppm >= 0 ? '+' : ''}${ppm} ppm / ${prism >= 0 ? '+' : ''}${prism} mm`;
+    } else {
+      formatted = (sign === '-' ? '-' : '') + rawData.trim();
+    }
+    unit = '';
+  } else if (def.type === 'text' || def.type === 'time') {
+    const trimmed = rawData.trim();
+    if (/^0+$/.test(trimmed)) {
+      formatted = '0';
+    } else if (/^\d+$/.test(trimmed) && wi !== '44' && wi !== '45') {
+      formatted = trimLeadingZeros(trimmed);
+    } else {
+      formatted = trimmed;
+    }
+    unit = '';
+  } else if (unitInfo) {
+    if (unitInfo.kind === 'dms') {
+      formatted = formatDMS(sign, rawData);
+      numericValue = dmsToDecimal(sign, rawData);
+    } else {
+      const trimmedDigits = rawData.trim();
+      if (/^\d+$/.test(trimmedDigits)) {
+        const rawNum = parseInt(trimmedDigits, 10) * (sign === '-' ? -1 : 1);
+        numericValue = rawNum / unitInfo.divisor;
+        formatted = numericValue.toFixed(unitInfo.decimals);
+      } else {
+        formatted = (sign === '-' ? '-' : '') + trimmedDigits;
+      }
+    }
+  } else {
+    // Fallback numeric or text
+    const trimmed = rawData.trim();
+    if (/^\d+$/.test(trimmed)) {
+      formatted = (sign === '-' ? '-' : '') + trimLeadingZeros(trimmed);
+    } else {
+      formatted = trimmed;
+    }
+  }
+
+  return {
+    raw: token,
+    wi,
+    extWi,
+    info,
+    blockNumber,
+    sign,
+    rawData,
+    unitCode,
+    unit,
+    label: def.label,
+    shortLabel: def.shortLabel,
+    type: def.type,
+    value: formatted,
+    numericValue,
+    isGSI16,
+  };
+}
+
+/**
+ * Parse an entire .GSI file string into structured records, columns, and summary metadata.
+ */
+function parseGSIFile(fileName, content) {
+  const rawLines = content.split(/\r?\n/);
+  const records = [];
+  const columnMap = new Map(); // extWi -> { key, label, shortLabel, unit, order }
+  let gsi16Lines = 0;
+  let gsi8Lines = 0;
+
+  const hasTotalStationWI = new Set();
+  const hasLevelWI = new Set();
+  const metadata = [];
+
+  rawLines.forEach((rawLine, idx) => {
+    const trimmed = rawLine.trim();
+    if (!trimmed) return;
+
+    const { isGSI16, rawWords } = tokenizeGSILine(trimmed);
+    if (rawWords.length === 0) return;
+
+    if (isGSI16) gsi16Lines++;
+    else gsi8Lines++;
+
+    const words = rawWords.map((w) => parseGSIWord(w, isGSI16));
+    const firstWord = words[0];
+    const rowType = firstWord.wi === '41' ? 'header' : firstWord.wi === '11' ? 'measurement' : 'other';
+    const blockNumber = firstWord.blockNumber ? parseInt(firstWord.blockNumber, 10) : idx + 1;
+
+    const fields = {};
+    words.forEach((w) => {
+      // Track instrument hints
+      if (['21', '22', '31', '81', '82', '84', '85', '87', '88'].includes(w.extWi)) {
+        hasTotalStationWI.add(w.extWi);
+      }
+      if (['331', '332', '333', '573', '574'].includes(w.extWi)) {
+        hasLevelWI.add(w.extWi);
+      }
+
+      // Register column if not yet seen
+      if (!columnMap.has(w.extWi)) {
+        columnMap.set(w.extWi, {
+          key: w.extWi,
+          label: w.label,
+          shortLabel: w.shortLabel,
+          unit: w.unit,
+          type: w.type,
+        });
+      } else if (w.unit && !columnMap.get(w.extWi).unit) {
+        columnMap.get(w.extWi).unit = w.unit;
+      }
+
+      fields[w.extWi] = w.value;
+    });
+
+    if (rowType === 'header') {
+      metadata.push({
+        lineNumber: idx + 1,
+        blockNumber,
+        words,
+      });
+    }
+
+    records.push({
+      lineNumber: idx + 1,
+      blockNumber,
+      rowType,
+      isGSI16,
+      rawLine: trimmed,
+      words,
+      fields,
+    });
+  });
+
+  // Order columns logically for surveying workflows
+  const preferredOrder = [
+    '11', '41',
+    '21', '22', '25',
+    '31', '32',
+    '331', '332', '333', '335', '336', '33',
+    '573', '574', '571', '572', '57',
+    '81', '82', '83',
+    '84', '85', '86',
+    '87', '88',
+    '51', '58', '59', '52', '53',
+    '71', '72', '73', '74', '75',
+    '19', '18',
+    '42', '43', '44', '45', '46', '47', '48', '49',
+    '12', '13',
+  ];
+
+  const columns = Array.from(columnMap.values()).sort((a, b) => {
+    const ia = preferredOrder.indexOf(a.key);
+    const ib = preferredOrder.indexOf(b.key);
+    if (ia !== -1 && ib !== -1) return ia - ib;
+    if (ia !== -1) return -1;
+    if (ib !== -1) return 1;
+    return a.key.localeCompare(b.key);
+  });
+
+  let instrumentCategory = 'General GSI';
+  if (hasLevelWI.size > 0 && hasTotalStationWI.size === 0) {
+    instrumentCategory = 'Digital Level';
+  } else if (hasTotalStationWI.size > 0 && hasLevelWI.size === 0) {
+    instrumentCategory = 'Total Station';
+  } else if (hasLevelWI.size > 0 && hasTotalStationWI.size > 0) {
+    instrumentCategory = 'Mixed (TS / Level)';
+  }
+
+  const formatVersion = gsi16Lines > 0 && gsi8Lines > 0
+    ? 'Mixed GSI-8/16'
+    : gsi16Lines > 0
+      ? 'GSI-16'
+      : 'GSI-8';
+
+  const measurementCount = records.filter((r) => r.rowType === 'measurement').length;
+  const headerCount = records.filter((r) => r.rowType === 'header').length;
+  const equipment = detectEquipment(records, instrumentCategory);
+
+  return {
+    fileName,
+    formatVersion,
+    instrumentCategory,
+    equipment,
+    totalRecords: records.length,
+    measurementCount,
+    headerCount,
+    columns,
+    records,
+    metadata,
+    isModified: false,
+    originalContent: content,
+  };
+}
+
+/**
+ * Detect Leica equipment / instrument model from GSI records.
+ * Checks WI 13 (Instrument Type), WI 47 (common TS header field e.g. TS10 3"),
+ * and known Leica model patterns across header metadata words.
+ */
+function detectEquipment(records, instrumentCategory) {
+  const leicaModelRegex = /\b(TS\d+[^,]*|TC[RP]?\d+[^,]*|TM\d+[^,]*|MS\d+[^,]*|LS\d+[^,]*|DNA\d+[^,]*|NA\d+[^,]*|SPRINTER[^,]*|FLEXLINE[^,]*|NOVA[^,]*|BUILDER[^,]*|TPS\d+[^,]*)\b/i;
+
+  // 1. Direct WI 13 (Instrument Type)
+  for (const rec of records) {
+    for (const w of rec.words) {
+      if (w.wi === '13' && w.value && w.value !== '0') {
+        return { name: w.value.trim(), source: 'WI 13' };
+      }
+    }
+  }
+
+  // 2. Scan header blocks (WI 41..49) for known Leica model names (e.g., WI 47 = TS10 3")
+  for (const rec of records) {
+    if (rec.rowType === 'header') {
+      for (const w of rec.words) {
+        if (/^4[2-9]$/.test(w.wi) && w.rawData) {
+          const match = w.rawData.trim().match(leicaModelRegex);
+          if (match) {
+            return { name: w.rawData.trim(), source: `WI ${w.wi}` };
+          }
+        }
+      }
+    }
+  }
+
+  // 3. Fallback: check WI 47 in header block if non-zero text
+  for (const rec of records) {
+    if (rec.rowType === 'header') {
+      const w47 = rec.words.find((w) => w.wi === '47');
+      if (w47 && w47.value && w47.value !== '0' && /[A-Za-z]/.test(w47.value)) {
+        return { name: w47.value.trim(), source: 'WI 47' };
+      }
+    }
+  }
+
+  // 4. Fallback to inferred category
+  if (instrumentCategory === 'Digital Level') {
+    return { name: 'Digital Level (Model not in file)', source: 'Inferred' };
+  }
+  if (instrumentCategory === 'Total Station') {
+    return { name: 'Total Station (Model not in file)', source: 'Inferred' };
+  }
+  return { name: 'Not specified in file', source: 'None' };
+}
+
+/**
+ * Encode a human-readable edited value back into a valid Leica GSI word token.
+ */
+function encodeGSIWord(word, newValue) {
+  const valStr = String(newValue ?? '').trim();
+  const dataLen = word.isGSI16 ? 16 : Math.max(8, word.rawData.length);
+  const prefix = `${word.wi}${word.info}`;
+
+  if (word.type === 'id' || word.type === 'code') {
+    if (/^\?/.test(valStr)) {
+      return `${prefix}+${valStr.padEnd(dataLen, '.')}`;
+    }
+    const padded = valStr.length >= dataLen ? valStr : valStr.padStart(dataLen, '0');
+    return `${prefix}+${padded}`;
+  }
+
+  if (word.type === 'datetime') {
+    const m = valStr.match(/^(\d{2})-(\d{2})\s+(\d{2}):(\d{2})$/);
+    if (m) {
+      return `${prefix}+${m[1]}${m[2]}${m[3]}${m[4]}`;
+    }
+    const digits = valStr.replace(/\D/g, '');
+    return `${prefix}+${digits.padStart(dataLen, '0')}`;
+  }
+
+  if (word.type === 'constants') {
+    const m = valStr.match(/([+-]?\d+)\s*ppm\s*\/\s*([+-]?\d+)\s*mm/i);
+    if (m) {
+      const ppmNum = parseInt(m[1], 10);
+      const prismNum = parseInt(m[2], 10);
+      const ppmSign = ppmNum < 0 ? '-' : '+';
+      const prismSign = prismNum < 0 ? '-' : '+';
+      const ppmStr = String(Math.abs(ppmNum)).padStart(4, '0');
+      const prismStr = String(Math.abs(prismNum)).padStart(3, '0');
+      return `${prefix}${ppmSign}${ppmStr}${prismSign}${prismStr}`;
+    }
+    const sign = valStr.startsWith('-') ? '-' : '+';
+    const body = valStr.replace(/^[+-]/, '');
+    return `${prefix}${sign}${body.padStart(dataLen, '0')}`;
+  }
+
+  const unitInfo = GSI_UNIT_MAP[word.unitCode];
+  if (unitInfo) {
+    if (unitInfo.kind === 'dms') {
+      // Parse DMS like 2°19'23.0" or 002 19 23.0 or decimal degrees
+      const dmsMatch = valStr.match(/^([+-]?)\s*(\d+)[°\s:-]+(\d+)['\s:-]+(\d+)(?:\.(\d+))?"?$/);
+      if (dmsMatch) {
+        const sign = dmsMatch[1] === '-' ? '-' : '+';
+        const deg = String(parseInt(dmsMatch[2], 10)).padStart(3, '0');
+        const min = String(parseInt(dmsMatch[3], 10)).padStart(2, '0');
+        const secInt = String(parseInt(dmsMatch[4], 10)).padStart(2, '0');
+        const fracLen = Math.max(1, dataLen - 7);
+        const secFrac = (dmsMatch[5] || '0').padEnd(fracLen, '0').slice(0, fracLen);
+        return `${prefix}${sign}${deg}${min}${secInt}${secFrac}`;
+      }
+      const num = parseFloat(valStr);
+      if (!Number.isNaN(num)) {
+        const sign = num < 0 ? '-' : '+';
+        const abs = Math.abs(num);
+        const fracLen = Math.max(1, dataLen - 7);
+        const scale = Math.pow(10, fracLen);
+        let totalUnits = Math.round(abs * 3600 * scale);
+        const secFrac = totalUnits % scale;
+        totalUnits = Math.floor(totalUnits / scale);
+        const secInt = totalUnits % 60;
+        totalUnits = Math.floor(totalUnits / 60);
+        const min = totalUnits % 60;
+        const deg = Math.floor(totalUnits / 60);
+        return `${prefix}${sign}${String(deg).padStart(3, '0')}${String(min).padStart(2, '0')}${String(secInt).padStart(2, '0')}${String(secFrac).padStart(fracLen, '0')}`;
+      }
+    } else {
+      const num = parseFloat(valStr);
+      if (!Number.isNaN(num)) {
+        const sign = num < 0 ? '-' : '+';
+        const scaled = Math.round(Math.abs(num) * unitInfo.divisor);
+        const padded = String(scaled).padStart(dataLen, '0');
+        return `${prefix}${sign}${padded}`;
+      }
+    }
+  }
+
+  // Text / fallback
+  if (/^\d+$/.test(valStr) && /^\d+$/.test(word.rawData.trim())) {
+    return `${prefix}+${valStr.padStart(dataLen, '0')}`;
+  }
+  const paddedText = valStr.length >= dataLen ? valStr : valStr.padEnd(dataLen, ' ');
+  return `${prefix}+${paddedText}`;
+}
+
+/**
+ * Create a synthetic GSI word template when a user adds a value to a previously empty column.
+ */
+function createWordTemplate(parsed, record, extWi) {
+  // Look for an existing word with the same extWi in the file to inherit its info & unitCode
+  for (const r of parsed.records) {
+    const existing = r.words.find((w) => w.extWi === extWi);
+    if (existing) {
+      return {
+        ...existing,
+        raw: '',
+        rawData: '0'.repeat(record.isGSI16 ? 16 : 8),
+        isGSI16: record.isGSI16,
+      };
+    }
+  }
+  const wi = extWi.slice(0, 2);
+  const extChar = extWi.length > 2 ? extWi[2] : '.';
+  const def = GSI_WORD_DEFINITIONS[extWi] || GSI_WORD_DEFINITIONS[wi] || {
+    label: `WI ${extWi}`,
+    shortLabel: `WI ${extWi}`,
+    type: 'text',
+  };
+  const unitCode = def.type === 'distance' || def.type === 'coord' ? '0' : def.type === 'angle' ? '4' : '.';
+  const info = `${extChar}..${unitCode}`;
+  return {
+    raw: '',
+    wi,
+    extWi,
+    info,
+    blockNumber: null,
+    sign: '+',
+    rawData: '0'.repeat(record.isGSI16 ? 16 : 8),
+    unitCode,
+    unit: GSI_UNIT_MAP[unitCode]?.unit || '',
+    label: def.label,
+    shortLabel: def.shortLabel,
+    type: def.type,
+    value: '',
+    numericValue: null,
+    isGSI16: record.isGSI16,
+  };
+}
+
+/**
+ * Rebuild a record's rawLine string from its words array.
+ */
+function rebuildRecordRawLine(record) {
+  const prefix = record.isGSI16 ? '*' : '';
+  return prefix + record.words.map((w) => w.raw).join(' ') + ' ';
+}
+
+/**
+ * Update a single cell (record, extWi, newValue) in-place on a parsed GSI object,
+ * syncing both the decoded field and the underlying GSI word & rawLine.
+ */
+function updateGSICell(parsed, record, extWi, newValue) {
+  const trimmedNew = String(newValue ?? '').trim();
+  const currentVal = record.fields[extWi] !== undefined ? String(record.fields[extWi]).trim() : '';
+  if (trimmedNew === currentVal) return false;
+
+  const wordIdx = record.words.findIndex((w) => w.extWi === extWi);
+
+  if (trimmedNew === '') {
+    // Clearing a non-block word removes it from the GSI line
+    if (wordIdx !== -1 && record.words[wordIdx].wi !== '11' && record.words[wordIdx].wi !== '41') {
+      record.words.splice(wordIdx, 1);
+      delete record.fields[extWi];
+      record.rawLine = rebuildRecordRawLine(record);
+      record.modified = true;
+      parsed.isModified = true;
+      return true;
+    }
+    return false;
+  }
+
+  if (wordIdx !== -1) {
+    const oldWord = record.words[wordIdx];
+    const encodedRaw = encodeGSIWord(oldWord, trimmedNew);
+    const reparsed = parseGSIWord(encodedRaw, record.isGSI16);
+    reparsed.modified = true;
+    record.words[wordIdx] = reparsed;
+    record.fields[extWi] = reparsed.value;
+  } else {
+    const template = createWordTemplate(parsed, record, extWi);
+    const encodedRaw = encodeGSIWord(template, trimmedNew);
+    const reparsed = parseGSIWord(encodedRaw, record.isGSI16);
+    reparsed.modified = true;
+    record.words.push(reparsed);
+    record.fields[extWi] = reparsed.value;
+  }
+
+  record.rawLine = rebuildRecordRawLine(record);
+  record.modified = true;
+  parsed.isModified = true;
+  parsed.equipment = detectEquipment(parsed.records, parsed.instrumentCategory);
+  return true;
+}
+
+/**
+ * Serialize a parsed (possibly modified) GSI object back into a valid .GSI file string.
+ */
+function serializeGSIFile(parsed) {
+  return parsed.records.map((r) => r.rawLine).join('\r\n') + '\r\n';
+}
+
+/**
+ * Parse RFC 4180 CSV text into a 2D array of strings.
+ */
+function parseCSVText(text) {
+  const rows = [];
+  let row = [];
+  let field = '';
+  let inQuotes = false;
+
+  for (let i = 0; i < text.length; i++) {
+    const ch = text[i];
+    if (inQuotes) {
+      if (ch === '"') {
+        if (text[i + 1] === '"') {
+          field += '"';
+          i++;
+        } else {
+          inQuotes = false;
+        }
+      } else {
+        field += ch;
+      }
+    } else if (ch === '"') {
+      inQuotes = true;
+    } else if (ch === ',') {
+      row.push(field);
+      field = '';
+    } else if (ch === '\r') {
+      if (text[i + 1] === '\n') i++;
+      row.push(field);
+      rows.push(row);
+      row = [];
+      field = '';
+    } else if (ch === '\n') {
+      row.push(field);
+      rows.push(row);
+      row = [];
+      field = '';
+    } else {
+      field += ch;
+    }
+  }
+  if (field.length > 0 || row.length > 0) {
+    row.push(field);
+    rows.push(row);
+  }
+  return rows.filter((r) => r.some((cell) => cell.trim() !== ''));
+}
+
+/**
+ * Parse TXT text (tab, semicolon, or aligned fixed-width) into a 2D array of strings.
+ */
+function parseTXTText(text, txtDelimiter) {
+  const lines = text.split(/\r?\n/).filter((l) => l.trim() !== '');
+  if (lines.length === 0) return [];
+
+  if (txtDelimiter === 'semicolon') {
+    return lines.map((l) => l.split(';'));
+  }
+
+  if (txtDelimiter === 'aligned') {
+    // Line 0 is header, Line 1 is separator (e.g. "-----  --------  ...")
+    if (lines.length >= 2 && /^[-\s]+$/.test(lines[1])) {
+      const sepLine = lines[1];
+      const spans = [];
+      const regex = /-+/g;
+      let m;
+      while ((m = regex.exec(sepLine)) !== null) {
+        spans.push({ start: m.index, end: m.index + m[0].length });
+      }
+      const sliceRow = (line) =>
+        spans.map((sp, idx) => {
+          const end = idx + 1 < spans.length ? spans[idx + 1].start : line.length;
+          return line.slice(sp.start, end).trim();
+        });
+      return [sliceRow(lines[0]), ...lines.slice(2).map(sliceRow)];
+    }
+    return lines.map((l) => l.trim().split(/\s{2,}/));
+  }
+
+  // Default: tab-delimited
+  return lines.map((l) => l.split('\t'));
+}
+
+/**
+ * Apply edited CSV or TXT text back to the parsed GSI object.
+ * Matches rows by Block number (if present) or row index, and updates modified GSI words.
+ */
+function applyEditedTableText(parsed, text, options = {}) {
+  const { format = 'csv', txtDelimiter = 'tab', rowFilter = 'all' } = options;
+  const grid = format === 'csv' ? parseCSVText(text) : parseTXTText(text, txtDelimiter);
+  if (grid.length < 2) {
+    return { updatedCells: 0, updatedRows: 0, error: 'Editor text must contain a header row and at least one data row.' };
+  }
+
+  const headers = grid[0].map((h) => h.trim());
+  const dataRows = grid.slice(1);
+
+  // Map header string -> extWi
+  const headerToExtWi = new Map();
+  parsed.columns.forEach((col) => {
+    headerToExtWi.set(getColumnHeader(col).toLowerCase(), col.key);
+    headerToExtWi.set(col.shortLabel.toLowerCase(), col.key);
+    headerToExtWi.set(col.label.toLowerCase(), col.key);
+    headerToExtWi.set(`wi ${col.key}`.toLowerCase(), col.key);
+  });
+
+  const blockColIdx = headers.findIndex((h) => h.toLowerCase() === 'block');
+  const colMapping = headers.map((h) => headerToExtWi.get(h.toLowerCase()) || null);
+
+  const visibleRecords = parsed.records.filter((r) =>
+    rowFilter === 'all' ? true : r.rowType === rowFilter
+  );
+
+  let updatedCells = 0;
+  let updatedRows = 0;
+
+  dataRows.forEach((rowCells, rowIdx) => {
+    let targetRecord = null;
+    if (blockColIdx !== -1 && rowCells[blockColIdx] !== undefined) {
+      const blk = parseInt(rowCells[blockColIdx].trim(), 10);
+      if (!Number.isNaN(blk)) {
+        if (visibleRecords[rowIdx] && visibleRecords[rowIdx].blockNumber === blk) {
+          targetRecord = visibleRecords[rowIdx];
+        } else {
+          targetRecord = parsed.records.find((r) => r.blockNumber === blk);
+        }
+      }
+    }
+    if (!targetRecord && rowIdx < visibleRecords.length) {
+      targetRecord = visibleRecords[rowIdx];
+    }
+    if (!targetRecord) return;
+
+    let rowChanged = false;
+    colMapping.forEach((extWi, colIdx) => {
+      if (!extWi) return;
+      const cellVal = rowCells[colIdx] !== undefined ? rowCells[colIdx] : '';
+      if (updateGSICell(parsed, targetRecord, extWi, cellVal)) {
+        updatedCells++;
+        rowChanged = true;
+      }
+    });
+    if (rowChanged) updatedRows++;
+  });
+
+  return { updatedCells, updatedRows, error: null };
+}
+
+/**
+ * Escape a field for RFC 4180 CSV output.
+ */
+function escapeCSVField(value) {
+  const str = value == null ? '' : String(value);
+  if (str.includes(',') || str.includes('"') || str.includes('\n') || str.includes('\r')) {
+    return `"${str.replace(/"/g, '""')}"`;
+  }
+  return str;
+}
+
+/**
+ * Build header label including unit if present.
+ */
+function getColumnHeader(col) {
+  return col.unit ? `${col.shortLabel} (${col.unit})` : col.shortLabel;
+}
+
+/**
+ * Export parsed GSI data to CSV or TXT string.
+ * @param {object} parsed - Result from parseGSIFile
+ * @param {object} options - { format: 'csv' | 'txt', txtDelimiter: 'tab' | 'aligned' | 'semicolon', includeHeaders: boolean, rowFilter: 'all' | 'measurement' | 'header', includeSourceFile: boolean }
+ */
+function exportGSIData(parsed, options = {}) {
+  const {
+    format = 'csv',
+    txtDelimiter = 'tab',
+    includeMetaCols = true,
+    rowFilter = 'all',
+    includeSourceFile = false,
+  } = options;
+
+  const filteredRecords = parsed.records.filter((r) => {
+    if (rowFilter === 'all') return true;
+    return r.rowType === rowFilter;
+  });
+
+  // Only include columns that have at least one non-empty value in the filtered records
+  const activeColumns = parsed.columns.filter((col) =>
+    filteredRecords.some((r) => r.fields[col.key] !== undefined && r.fields[col.key] !== '')
+  );
+
+  const headers = [];
+  if (includeSourceFile) headers.push('Source File');
+  if (includeMetaCols) {
+    headers.push('Block', 'Row Type');
+  }
+  activeColumns.forEach((col) => headers.push(getColumnHeader(col)));
+
+  const rows = filteredRecords.map((r) => {
+    const row = [];
+    if (includeSourceFile) row.push(parsed.fileName);
+    if (includeMetaCols) {
+      row.push(String(r.blockNumber), r.rowType);
+    }
+    activeColumns.forEach((col) => {
+      row.push(r.fields[col.key] !== undefined ? r.fields[col.key] : '');
+    });
+    return row;
+  });
+
+  if (format === 'csv') {
+    const lines = [
+      headers.map(escapeCSVField).join(','),
+      ...rows.map((row) => row.map(escapeCSVField).join(',')),
+    ];
+    return lines.join('\r\n');
+  }
+
+  // TXT formats
+  if (txtDelimiter === 'semicolon') {
+    const lines = [
+      headers.join(';'),
+      ...rows.map((row) => row.join(';')),
+    ];
+    return lines.join('\r\n');
+  }
+
+  if (txtDelimiter === 'aligned') {
+    const widths = headers.map((h, colIdx) => {
+      let maxLen = h.length;
+      rows.forEach((row) => {
+        if (row[colIdx].length > maxLen) maxLen = row[colIdx].length;
+      });
+      return maxLen + 2;
+    });
+
+    const formatRow = (row) =>
+      row.map((cell, i) => cell.padEnd(widths[i], ' ')).join('').trimEnd();
+
+    const separator = widths.map((w) => '-'.repeat(w - 2) + '  ').join('').trimEnd();
+    return [formatRow(headers), separator, ...rows.map(formatRow)].join('\r\n');
+  }
+
+  // Default TXT: tab-delimited
+  const lines = [
+    headers.join('\t'),
+    ...rows.map((row) => row.join('\t')),
+  ];
+  return lines.join('\r\n');
+}
+
+/**
+ * Combine multiple parsed GSI files into a single CSV or TXT export.
+ */
+function exportCombinedGSIData(parsedFiles, options = {}) {
+  const allColumnsMap = new Map();
+  const allRecords = [];
+
+  parsedFiles.forEach((pf) => {
+    pf.columns.forEach((col) => {
+      if (!allColumnsMap.has(col.key)) {
+        allColumnsMap.set(col.key, { ...col });
+      }
+    });
+    pf.records.forEach((rec) => {
+      allRecords.push({
+        ...rec,
+        _sourceFile: pf.fileName,
+      });
+    });
+  });
+
+  const combined = {
+    fileName: 'combined',
+    columns: Array.from(allColumnsMap.values()),
+    records: allRecords,
+  };
+
+  // Custom row builder with per-record source file
+  const {
+    format = 'csv',
+    txtDelimiter = 'tab',
+    includeMetaCols = true,
+    rowFilter = 'all',
+  } = options;
+
+  const filteredRecords = combined.records.filter((r) =>
+    rowFilter === 'all' ? true : r.rowType === rowFilter
+  );
+
+  const activeColumns = combined.columns.filter((col) =>
+    filteredRecords.some((r) => r.fields[col.key] !== undefined && r.fields[col.key] !== '')
+  );
+
+  const headers = ['Source File'];
+  if (includeMetaCols) headers.push('Block', 'Row Type');
+  activeColumns.forEach((col) => headers.push(getColumnHeader(col)));
+
+  const rows = filteredRecords.map((r) => {
+    const row = [r._sourceFile];
+    if (includeMetaCols) row.push(String(r.blockNumber), r.rowType);
+    activeColumns.forEach((col) => {
+      row.push(r.fields[col.key] !== undefined ? r.fields[col.key] : '');
+    });
+    return row;
+  });
+
+  if (format === 'csv') {
+    return [
+      headers.map(escapeCSVField).join(','),
+      ...rows.map((row) => row.map(escapeCSVField).join(',')),
+    ].join('\r\n');
+  }
+
+  if (txtDelimiter === 'semicolon') {
+    return [headers.join(';'), ...rows.map((r) => r.join(';'))].join('\r\n');
+  }
+
+  if (txtDelimiter === 'aligned') {
+    const widths = headers.map((h, colIdx) => {
+      let maxLen = h.length;
+      rows.forEach((row) => {
+        if (row[colIdx].length > maxLen) maxLen = row[colIdx].length;
+      });
+      return maxLen + 2;
+    });
+    const formatRow = (row) =>
+      row.map((cell, i) => cell.padEnd(widths[i], ' ')).join('').trimEnd();
+    const separator = widths.map((w) => '-'.repeat(w - 2) + '  ').join('').trimEnd();
+    return [formatRow(headers), separator, ...rows.map(formatRow)].join('\r\n');
+  }
+
+  return [headers.join('\t'), ...rows.map((r) => r.join('\t'))].join('\r\n');
+}
+
+// Export for Node.js testing while also attaching to window in browser
+if (typeof module !== 'undefined' && module.exports) {
+  module.exports = {
+    GSI_WORD_DEFINITIONS,
+    GSI_UNIT_MAP,
+    tokenizeGSILine,
+    parseGSIWord,
+    parseGSIFile,
+    detectEquipment,
+    encodeGSIWord,
+    updateGSICell,
+    serializeGSIFile,
+    applyEditedTableText,
+    exportGSIData,
+    exportCombinedGSIData,
+  };
+}
+
+  </script>
+  <script>
+(() => {
+  'use strict';
+
+  const state = {
+    files: [], // Array of parsed GSI objects with tabMode: 'original' | 'editing' | 'preview'
+    activeIndex: -1,
+    activeTab: 'table', // 'table' | 'preview' | 'raw'
+    previewFormat: 'csv', // 'csv' | 'txt'
+    searchQuery: '',
+    rowFilter: 'all',
+    txtDelimiter: 'aligned',
+    includeMetaCols: true,
+    sortCol: null,
+    sortDir: 'asc',
+    pendingEditSourceIndex: -1,
+  };
+
+  // DOM Elements
+  const folderInput = document.getElementById('folderInput');
+  const fileInput = document.getElementById('fileInput');
+  const clearAllBtn = document.getElementById('clearAllBtn');
+  const fileListEl = document.getElementById('fileList');
+  const fileCountBadge = document.getElementById('fileCountBadge');
+  const batchExportPanel = document.getElementById('batchExportPanel');
+
+  const dropZone = document.getElementById('dropZone');
+  const viewerSection = document.getElementById('viewerSection');
+
+  const statFileName = document.getElementById('statFileName');
+  const modeBadge = document.getElementById('modeBadge');
+  const modifiedBadge = document.getElementById('modifiedBadge');
+  const statEquipment = document.getElementById('statEquipment');
+  const statEquipmentSource = document.getElementById('statEquipmentSource');
+  const statInstrument = document.getElementById('statInstrument');
+  const statFormat = document.getElementById('statFormat');
+  const statRecords = document.getElementById('statRecords');
+
+  const searchInput = document.getElementById('searchInput');
+  const rowFilterSelect = document.getElementById('rowFilterSelect');
+  const txtDelimiterSelect = document.getElementById('txtDelimiterSelect');
+  const includeMetaColsCheckbox = document.getElementById('includeMetaColsCheckbox');
+  const includeMetaColsWrap = document.getElementById('includeMetaColsWrap');
+
+  const startEditBtn = document.getElementById('startEditBtn');
+  const saveEditBtn = document.getElementById('saveEditBtn');
+  const exportGsiBtn = document.getElementById('exportGsiBtn');
+  const exportGsiBtnLabel = document.getElementById('exportGsiBtnLabel');
+  const exportCsvBtn = document.getElementById('exportCsvBtn');
+  const exportTxtBtn = document.getElementById('exportTxtBtn');
+  const resetFileBtn = document.getElementById('resetFileBtn');
+  const copyBtn = document.getElementById('copyBtn');
+
+  const exportAllCsvBtn = document.getElementById('exportAllCsvBtn');
+  const exportAllTxtBtn = document.getElementById('exportAllTxtBtn');
+  const exportCombinedCsvBtn = document.getElementById('exportCombinedCsvBtn');
+  const exportCombinedTxtBtn = document.getElementById('exportCombinedTxtBtn');
+
+  const tabButtons = Array.from(document.querySelectorAll('.tab'));
+  const previewTabBtn = document.getElementById('previewTabBtn');
+  const tabTable = document.getElementById('tabTable');
+  const tabRaw = document.getElementById('tabRaw');
+  const tabPreview = document.getElementById('tabPreview');
+
+  const tableHintBar = document.getElementById('tableHintBar');
+  const tableHead = document.getElementById('tableHead');
+  const tableBody = document.getElementById('tableBody');
+  const tableFooter = document.getElementById('tableFooter');
+  const rawInspector = document.getElementById('rawInspector');
+  const exportEditor = document.getElementById('exportEditor');
+  const editorNotice = document.getElementById('editorNotice');
+  const previewCsvBtn = document.getElementById('previewCsvBtn');
+  const previewTxtBtn = document.getElementById('previewTxtBtn');
+  const applyTextEditsBtn = document.getElementById('applyTextEditsBtn');
+  const revertTextEditsBtn = document.getElementById('revertTextEditsBtn');
+
+  // Caution Modal Elements
+  const editCautionModal = document.getElementById('editCautionModal');
+  const cautionFileName = document.getElementById('cautionFileName');
+  const cautionEditingTabName = document.getElementById('cautionEditingTabName');
+  const cautionOutputFileName = document.getElementById('cautionOutputFileName');
+  const cancelEditModalBtn = document.getElementById('cancelEditModalBtn');
+  const confirmEditModalBtn = document.getElementById('confirmEditModalBtn');
+
+  const toastEl = document.getElementById('toast');
+  let toastTimer = null;
+
+  function showToast(message) {
+    toastEl.textContent = message;
+    toastEl.classList.remove('hidden');
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => {
+      toastEl.classList.add('hidden');
+    }, 3200);
+  }
+
+  function escapeHtml(str) {
+    return String(str)
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;');
+  }
+
+  function stripGsiExtension(fileName) {
+    return fileName.replace(/\.gsi$/i, '');
+  }
+
+  function getBaseName(pf) {
+    if (pf.baseName) return pf.baseName;
+    return stripGsiExtension(pf.fileName);
+  }
+
+  function getExportStem(pf) {
+    const base = getBaseName(pf);
+    return pf.tabMode === 'original' ? base : `${base}-Edited`;
+  }
+
+  function triggerDownload(filename, content, mimeType) {
+    const blob = new Blob([content], { type: mimeType });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = filename;
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+  }
+
+  function getActiveFile() {
+    if (state.activeIndex < 0 || state.activeIndex >= state.files.length) return null;
+    return state.files[state.activeIndex];
+  }
+
+  // File & Folder Loading
+  async function loadFileList(fileObjects) {
+    const gsiFiles = Array.from(fileObjects)
+      .filter((f) => /\.gsi$/i.test(f.name))
+      .sort((a, b) => a.name.localeCompare(b.name, undefined, { numeric: true }));
+
+    if (gsiFiles.length === 0) {
+      showToast('No .GSI files found in the selection.');
+      return;
+    }
+
+    const parsedResults = [];
+    for (const file of gsiFiles) {
+      const text = await file.text();
+      const parsed = parseGSIFile(file.name, text);
+      parsed.relativePath = file.webkitRelativePath || file.name;
+      parsed.baseName = stripGsiExtension(file.name);
+      parsed.tabMode = 'original';
+      parsedResults.push(parsed);
+    }
+
+    const existingByPath = new Map(
+      state.files
+        .map((f, idx) => (f.tabMode === 'original' ? [f.relativePath, idx] : null))
+        .filter(Boolean)
+    );
+
+    parsedResults.forEach((pf) => {
+      if (existingByPath.has(pf.relativePath)) {
+        state.files[existingByPath.get(pf.relativePath)] = pf;
+      } else {
+        state.files.push(pf);
+      }
+    });
+
+    if (state.activeIndex === -1 && state.files.length > 0) {
+      state.activeIndex = 0;
+    }
+
+    renderAll();
+    showToast(`Loaded ${parsedResults.length} .GSI file${parsedResults.length > 1 ? 's' : ''} (Read-Only).`);
+  }
+
+  // Recursively read dropped directories via FileSystemEntry API
+  async function readEntryRecursively(entry) {
+    if (entry.isFile) {
+      return new Promise((resolve) => {
+        entry.file(
+          (file) => resolve([file]),
+          () => resolve([])
+        );
+      });
+    }
+    if (entry.isDirectory) {
+      const reader = entry.createReader();
+      const allEntries = [];
+      const readBatch = () =>
+        new Promise((resolve) => {
+          reader.readEntries(
+            (entries) => {
+              if (!entries.length) {
+                resolve();
+              } else {
+                allEntries.push(...entries);
+                readBatch().then(resolve);
+              }
+            },
+            () => resolve()
+          );
+        });
+      await readBatch();
+      const nested = await Promise.all(allEntries.map(readEntryRecursively));
+      return nested.flat();
+    }
+    return [];
+  }
+
+  // Caution Modal & Editing / Preview Tab Lifecycle
+  function openEditCautionModal(targetIndex) {
+    const target = state.files[targetIndex];
+    if (!target || target.tabMode === 'editing') return;
+
+    const base = getBaseName(target);
+    const editingTabName = `${base}-Editing`;
+
+    // If clicking Edit GSI on an original file that already has an active Editing tab, switch to it
+    if (target.tabMode === 'original') {
+      const existingEditingIdx = state.files.findIndex(
+        (f) => f.tabMode === 'editing' && f.sourceRelativePath === target.relativePath
+      );
+      if (existingEditingIdx !== -1) {
+        state.activeIndex = existingEditingIdx;
+        renderAll();
+        showToast(`Switched to existing ${editingTabName} tab.`);
+        return;
+      }
+
+      // If a Preview tab already exists for this original file, target that preview tab for re-editing
+      const existingPreviewIdx = state.files.findIndex(
+        (f) => f.tabMode === 'preview' && f.sourceRelativePath === target.relativePath
+      );
+      if (existingPreviewIdx !== -1) {
+        state.pendingEditSourceIndex = existingPreviewIdx;
+      } else {
+        state.pendingEditSourceIndex = targetIndex;
+      }
+    } else {
+      // Target is a Preview tab — re-entering editing mode on it
+      state.pendingEditSourceIndex = targetIndex;
+    }
+
+    cautionFileName.textContent = target.fileName;
+    cautionEditingTabName.textContent = editingTabName;
+    cautionOutputFileName.textContent = `${base}-Edited.GSI`;
+    editCautionModal.classList.remove('hidden');
+    confirmEditModalBtn.focus();
+  }
+
+  function closeEditCautionModal() {
+    editCautionModal.classList.add('hidden');
+    state.pendingEditSourceIndex = -1;
+  }
+
+  function confirmStartEditing() {
+    const idx = state.pendingEditSourceIndex;
+    const src = state.files[idx];
+    closeEditCautionModal();
+    if (!src) return;
+
+    const base = getBaseName(src);
+    const editingTabName = `${base}-Editing`;
+
+    if (src.tabMode === 'preview') {
+      // Switch the existing Preview tab directly back into Editing mode (preserving its edited data)
+      src.tabMode = 'editing';
+      src.fileName = editingTabName;
+      state.activeIndex = idx;
+      renderAll();
+      showToast(`Re-opened "${editingTabName}" for editing. Click Save when done.`);
+      return;
+    }
+
+    // Create a new temporary Editing tab right below the original file
+    const copy = parseGSIFile(editingTabName, src.originalContent);
+    copy.baseName = base;
+    copy.sourceFileName = src.fileName;
+    copy.sourceRelativePath = src.relativePath;
+    copy.relativePath = `${src.relativePath}::working`;
+    copy.tabMode = 'editing';
+    copy.pristineOriginalContent = src.originalContent;
+
+    const insertIdx = idx + 1;
+    state.files.splice(insertIdx, 0, copy);
+    state.activeIndex = insertIdx;
+    state.sortCol = null;
+    state.sortDir = 'asc';
+
+    renderAll();
+    showToast(`Created temporary editing tab "${editingTabName}". Original file remains read-only.`);
+  }
+
+  function saveEditingToPreview() {
+    const pf = getActiveFile();
+    if (!pf || pf.tabMode !== 'editing') return;
+
+    // If user is currently in the Edit CSV / TXT tab, apply any pending textarea edits first
+    if (state.activeTab === 'preview') {
+      const result = applyEditedTableText(pf, exportEditor.value, {
+        format: state.previewFormat,
+        txtDelimiter: state.txtDelimiter,
+        rowFilter: state.rowFilter,
+      });
+      if (result.error) {
+        showToast(result.error);
+        return;
+      }
+    }
+
+    const base = getBaseName(pf);
+    const previewTabName = `${base}-Preview`;
+    const savedGsiText = serializeGSIFile(pf);
+
+    // Re-parse the saved GSI text so the Preview tab behaves identically to a freshly imported .GSI file
+    const previewObj = parseGSIFile(previewTabName, savedGsiText);
+    previewObj.baseName = base;
+    previewObj.sourceFileName = pf.sourceFileName;
+    previewObj.sourceRelativePath = pf.sourceRelativePath;
+    previewObj.relativePath = pf.relativePath;
+    previewObj.tabMode = 'preview';
+    previewObj.pristineOriginalContent = pf.pristineOriginalContent || pf.originalContent;
+    previewObj.savedGsiContent = savedGsiText;
+
+    // Replace XXXX-Editing in place with XXXX-Preview
+    state.files[state.activeIndex] = previewObj;
+    state.sortCol = null;
+    state.sortDir = 'asc';
+
+    renderAll();
+    showToast(`Saved as "${previewTabName}" (Read-Only). You can now download ${base}-Edited.GSI.`);
+  }
+
+  function closeWorkingTab(tabIndex) {
+    const target = state.files[tabIndex];
+    if (!target || target.tabMode === 'original') return;
+
+    const tabName = target.fileName;
+    state.files.splice(tabIndex, 1);
+
+    if (state.activeIndex === tabIndex) {
+      state.activeIndex = Math.max(0, tabIndex - 1);
+    } else if (state.activeIndex > tabIndex) {
+      state.activeIndex -= 1;
+    }
+    if (state.files.length === 0) {
+      state.activeIndex = -1;
+    }
+
+    renderAll();
+    showToast(`Closed temporary tab "${tabName}".`);
+  }
+
+  // Rendering
+  function renderAll() {
+    const hasFiles = state.files.length > 0;
+    const originalFilesCount = state.files.filter((f) => f.tabMode === 'original').length;
+    clearAllBtn.disabled = !hasFiles;
+    fileCountBadge.textContent = String(state.files.length);
+
+    if (!hasFiles) {
+      dropZone.classList.remove('hidden');
+      viewerSection.classList.add('hidden');
+      batchExportPanel.classList.add('hidden');
+      fileListEl.innerHTML =
+        '<div class="sidebar-empty">No <code>.GSI</code> files loaded yet. Choose a folder or drag &amp; drop files here.</div>';
+      return;
+    }
+
+    dropZone.classList.add('hidden');
+    viewerSection.classList.remove('hidden');
+    batchExportPanel.classList.toggle('hidden', originalFilesCount < 2);
+
+    renderSidebar();
+    renderSummary();
+    renderActiveTab();
+  }
+
+  function renderSidebar() {
+    fileListEl.innerHTML = '';
+    state.files.forEach((pf, idx) => {
+      const item = document.createElement('div');
+      const modeClass =
+        pf.tabMode === 'editing'
+          ? ' file-item-editing'
+          : pf.tabMode === 'preview'
+            ? ' file-item-preview'
+            : '';
+      item.className = `file-item${idx === state.activeIndex ? ' active' : ''}${modeClass}`;
+      item.setAttribute('role', 'button');
+      item.setAttribute('tabindex', '0');
+
+      const tagClass =
+        pf.instrumentCategory === 'Total Station'
+          ? 'tag-ts'
+          : pf.instrumentCategory === 'Digital Level'
+            ? 'tag-level'
+            : 'tag-general';
+
+      let statusTag = '<span class="tag tag-readonly">Original</span>';
+      if (pf.tabMode === 'editing') {
+        statusTag = `<span class="tag tag-editing">Editing</span>${pf.isModified ? '<span class="tag tag-modified">Modified</span>' : ''}`;
+      } else if (pf.tabMode === 'preview') {
+        statusTag = '<span class="tag tag-saved">Preview</span>';
+      }
+
+      const closeBtnHtml =
+        pf.tabMode !== 'original'
+          ? '<button type="button" class="file-item-close" title="Close temporary tab" aria-label="Close temporary tab">&times;</button>'
+          : '';
+
+      item.innerHTML = `
+        <div class="file-item-top">
+          <span class="file-item-name">${escapeHtml(pf.fileName)}</span>
+          ${closeBtnHtml}
+        </div>
+        <span class="file-item-meta">
+          ${statusTag}
+          <span class="tag ${tagClass}">${escapeHtml(pf.instrumentCategory)}</span>
+          <span class="tag tag-count">${pf.totalRecords} rows</span>
+        </span>
+      `;
+
+      const selectTab = () => {
+        state.activeIndex = idx;
+        state.sortCol = null;
+        state.sortDir = 'asc';
+        renderSidebar();
+        renderSummary();
+        renderActiveTab();
+      };
+
+      item.addEventListener('click', (e) => {
+        if (e.target.closest('.file-item-close')) {
+          e.stopPropagation();
+          closeWorkingTab(idx);
+          return;
+        }
+        selectTab();
+      });
+
+      item.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter' || e.key === ' ') {
+          e.preventDefault();
+          selectTab();
+        }
+      });
+
+      fileListEl.appendChild(item);
+    });
+  }
+
+  function renderSummary() {
+    const pf = getActiveFile();
+    if (!pf) return;
+
+    const isEditing = pf.tabMode === 'editing';
+    const isPreview = pf.tabMode === 'preview';
+
+    statFileName.textContent = pf.fileName;
+    statFileName.title =
+      pf.tabMode === 'original'
+        ? pf.relativePath || pf.fileName
+        : `${isPreview ? 'Read-only preview' : 'Temporary editing copy'} of ${pf.sourceFileName}`;
+
+    if (isEditing) {
+      modeBadge.textContent = 'Editing';
+      modeBadge.className = 'tag tag-editing';
+    } else if (isPreview) {
+      modeBadge.textContent = 'Preview (Read-Only)';
+      modeBadge.className = 'tag tag-saved';
+    } else {
+      modeBadge.textContent = 'Read-Only';
+      modeBadge.className = 'tag tag-readonly';
+    }
+
+    modifiedBadge.classList.toggle('hidden', !isEditing || !pf.isModified);
+
+    // Toolbar buttons by mode:
+    // - Original: Edit GSI, Download .CSV, Download .TXT, Copy
+    // - Editing:  Save, Download .CSV, Download .TXT, Reset, Copy
+    // - Preview:  Edit GSI, Download XXX-Edited.GSI, Download .CSV, Download .TXT, Copy
+    startEditBtn.classList.toggle('hidden', isEditing);
+    saveEditBtn.classList.toggle('hidden', !isEditing);
+    exportGsiBtn.classList.toggle('hidden', !isPreview);
+    if (isPreview) {
+      exportGsiBtnLabel.textContent = `Download ${getBaseName(pf)}-Edited.GSI`;
+    }
+    resetFileBtn.classList.toggle('hidden', !isEditing);
+
+    previewTabBtn.textContent = isEditing ? 'Edit CSV / TXT' : 'CSV / TXT Preview';
+
+    statEquipment.textContent = pf.equipment?.name || 'Not specified';
+    statEquipment.title = pf.equipment?.name || '';
+    statEquipmentSource.textContent =
+      pf.equipment?.source && pf.equipment.source !== 'None'
+        ? `Detected via ${pf.equipment.source}`
+        : '';
+
+    statInstrument.textContent = pf.instrumentCategory;
+    statFormat.textContent = pf.formatVersion;
+    statRecords.textContent = `${pf.totalRecords} (${pf.measurementCount} meas / ${pf.headerCount} hdr)`;
+  }
+
+  function getFilteredRecords(pf) {
+    const q = state.searchQuery.trim().toLowerCase();
+    let rows = pf.records.filter((r) => {
+      if (state.rowFilter !== 'all' && r.rowType !== state.rowFilter) return false;
+      if (!q) return true;
+      if (String(r.blockNumber).includes(q)) return true;
+      if (r.rawLine.toLowerCase().includes(q)) return true;
+      return Object.values(r.fields).some((v) => String(v).toLowerCase().includes(q));
+    });
+
+    if (state.sortCol) {
+      const colKey = state.sortCol;
+      const dir = state.sortDir === 'asc' ? 1 : -1;
+      rows = [...rows].sort((a, b) => {
+        if (colKey === '__block') return (a.blockNumber - b.blockNumber) * dir;
+        if (colKey === '__type') return a.rowType.localeCompare(b.rowType) * dir;
+        const va = a.fields[colKey] || '';
+        const vb = b.fields[colKey] || '';
+        const na = parseFloat(va);
+        const nb = parseFloat(vb);
+        if (!Number.isNaN(na) && !Number.isNaN(nb) && /^-?\d+(\.\d+)?$/.test(va) && /^-?\d+(\.\d+)?$/.test(vb)) {
+          return (na - nb) * dir;
+        }
+        return va.localeCompare(vb, undefined, { numeric: true }) * dir;
+      });
+    }
+
+    return rows;
+  }
+
+  function renderActiveTab() {
+    tabTable.classList.toggle('hidden', state.activeTab !== 'table');
+    tabRaw.classList.toggle('hidden', state.activeTab !== 'raw');
+    tabPreview.classList.toggle('hidden', state.activeTab !== 'preview');
+
+    tabButtons.forEach((btn) => {
+      const active = btn.dataset.tab === state.activeTab;
+      btn.classList.toggle('active', active);
+      btn.setAttribute('aria-selected', String(active));
+    });
+
+    if (state.activeTab === 'table') renderTable();
+    else if (state.activeTab === 'raw') renderRawInspector();
+    else if (state.activeTab === 'preview') renderExportEditor();
+  }
+
+  function renderTable() {
+    const pf = getActiveFile();
+    if (!pf) return;
+
+    const isEditing = pf.tabMode === 'editing';
+    const isPreview = pf.tabMode === 'preview';
+
+    tableHintBar.classList.toggle('is-editing', isEditing);
+    tableHintBar.classList.toggle('is-preview', isPreview);
+
+    if (isEditing) {
+      tableHintBar.innerHTML = `<span><strong>Editing Mode (${escapeHtml(pf.fileName)}):</strong> Click any value cell to edit, then click <strong>Save</strong>. <span class="text-danger">⚠ Edit with extreme caution — data manipulation must be avoided at all costs.</span></span>`;
+    } else if (isPreview) {
+      tableHintBar.innerHTML = `<span><strong>Preview Mode (${escapeHtml(pf.fileName)} — Read-Only):</strong> Review all changes carefully (<span class="text-danger">data manipulation must be avoided at all costs</span>), then click <strong>Download ${escapeHtml(getBaseName(pf))}-Edited.GSI</strong> or <strong>Edit GSI</strong>.</span>`;
+    } else {
+      tableHintBar.innerHTML = '<span><strong>Read-Only View:</strong> Original data is protected from accidental edits. Click <strong>Edit GSI</strong> to create a temporary editable copy.</span>';
+    }
+
+    const rows = getFilteredRecords(pf);
+    const activeColumns = pf.columns.filter((col) =>
+      rows.some((r) => r.fields[col.key] !== undefined && r.fields[col.key] !== '')
+    );
+
+    const sortIndicator = (key) => {
+      if (state.sortCol !== key) return '';
+      return state.sortDir === 'asc' ? ' ▲' : ' ▼';
+    };
+
+    const headCells = [
+      `<th data-sort="__block">Block${sortIndicator('__block')}</th>`,
+      `<th data-sort="__type">Type${sortIndicator('__type')}</th>`,
+      ...activeColumns.map((col) => {
+        const unitStr = col.unit ? ` (${col.unit})` : '';
+        return `<th data-sort="${escapeHtml(col.key)}" title="${escapeHtml(col.label)}">
+          ${escapeHtml(col.shortLabel + unitStr)}<span class="th-wi">WI ${escapeHtml(col.key)}</span>${sortIndicator(col.key)}
+        </th>`;
+      }),
+    ];
+    tableHead.innerHTML = `<tr>${headCells.join('')}</tr>`;
+
+    tableHead.querySelectorAll('th[data-sort]').forEach((th) => {
+      th.addEventListener('click', () => {
+        const key = th.dataset.sort;
+        if (state.sortCol === key) {
+          state.sortDir = state.sortDir === 'asc' ? 'desc' : 'asc';
+        } else {
+          state.sortCol = key;
+          state.sortDir = 'asc';
+        }
+        renderTable();
+      });
+    });
+
+    if (rows.length === 0) {
+      tableBody.innerHTML = `<tr><td colspan="${activeColumns.length + 2}" style="text-align:center; padding: 28px; color: var(--text-muted);">No matching records found.</td></tr>`;
+    } else {
+      tableBody.innerHTML = '';
+      rows.forEach((r) => {
+        const tr = document.createElement('tr');
+        if (r.rowType === 'header') tr.className = 'row-header';
+
+        const typeLabel =
+          r.rowType === 'measurement' ? 'Meas' : r.rowType === 'header' ? 'Header' : 'Other';
+
+        const tdBlock = document.createElement('td');
+        tdBlock.className = 'cell-mono';
+        tdBlock.textContent = String(r.blockNumber);
+        tr.appendChild(tdBlock);
+
+        const tdType = document.createElement('td');
+        tdType.innerHTML = `<span class="row-type-pill row-type-${r.rowType}">${typeLabel}</span>`;
+        tr.appendChild(tdType);
+
+        activeColumns.forEach((col) => {
+          const td = document.createElement('td');
+          const val = r.fields[col.key] !== undefined ? r.fields[col.key] : '';
+          const word = r.words.find((w) => w.extWi === col.key);
+          const isNum = col.type === 'distance' || col.type === 'coord' || col.type === 'angle';
+          const baseCls = isNum ? 'cell-num' : col.type === 'id' || col.type === 'datetime' ? 'cell-mono' : '';
+          td.className = `${baseCls}${isEditing ? ' cell-editable' : ''}${isEditing && word?.modified ? ' cell-modified' : ''}`;
+          td.textContent = val;
+
+          if (isEditing) {
+            td.title = 'Click to edit value';
+            td.addEventListener('click', () => startInlineCellEdit(td, pf, r, col.key));
+          }
+          tr.appendChild(td);
+        });
+
+        tableBody.appendChild(tr);
+      });
+    }
+
+    const modeFooter = isEditing
+      ? 'Temporary editing copy'
+      : isPreview
+        ? 'Read-only edited preview'
+        : 'Read-only original';
+    tableFooter.innerHTML = `
+      <span>Showing <strong>${rows.length}</strong> of <strong>${pf.totalRecords}</strong> records</span>
+      <span>${activeColumns.length} active columns • ${modeFooter}</span>
+    `;
+  }
+
+  function startInlineCellEdit(td, pf, record, extWi) {
+    if (pf.tabMode !== 'editing' || td.querySelector('input')) return;
+    const originalVal = record.fields[extWi] !== undefined ? record.fields[extWi] : '';
+
+    const input = document.createElement('input');
+    input.type = 'text';
+    input.className = 'cell-editor-input';
+    input.value = originalVal;
+    td.textContent = '';
+    td.appendChild(input);
+    input.focus();
+    input.select();
+
+    let finished = false;
+    const commit = () => {
+      if (finished) return;
+      finished = true;
+      const newVal = input.value;
+      const changed = updateGSICell(pf, record, extWi, newVal);
+      if (changed) {
+        renderSidebar();
+        renderSummary();
+        renderTable();
+        showToast(`Updated Block ${record.blockNumber} (WI ${extWi}) — click Save when ready.`);
+      } else {
+        td.textContent = originalVal;
+      }
+    };
+
+    const cancel = () => {
+      if (finished) return;
+      finished = true;
+      td.textContent = originalVal;
+    };
+
+    input.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter') {
+        e.preventDefault();
+        commit();
+      } else if (e.key === 'Escape') {
+        e.preventDefault();
+        cancel();
+      }
+    });
+
+    input.addEventListener('blur', commit);
+  }
+
+  function getTokenClass(word) {
+    if (word.wi === '11' || word.wi === '41') return 'tok-id';
+    if (word.type === 'angle') return 'tok-angle';
+    if (word.type === 'distance') return 'tok-dist';
+    if (word.type === 'coord') return 'tok-coord';
+    return 'tok-other';
+  }
+
+  function renderRawInspector() {
+    const pf = getActiveFile();
+    if (!pf) return;
+
+    const rows = getFilteredRecords(pf);
+    const html = rows
+      .map((r) => {
+        const tokensHtml = r.words
+          .map((w) => {
+            const unitPart = w.unit ? ` ${w.unit}` : '';
+            const modNote = pf.tabMode === 'editing' && w.modified ? ' (Modified)' : '';
+            const tooltip = `WI ${w.extWi} (${w.label}) → ${w.value}${unitPart}${modNote}`;
+            const modClass = pf.tabMode === 'editing' && w.modified ? ' tok-modified' : '';
+            return `<span class="gsi-token ${getTokenClass(w)}${modClass}" title="${escapeHtml(tooltip)}">${escapeHtml(w.raw)}</span>`;
+          })
+          .join('');
+        return `
+          <div class="raw-line">
+            <span class="raw-line-num">${r.lineNumber}</span>
+            <div class="raw-tokens">${tokensHtml}</div>
+          </div>
+        `;
+      })
+      .join('');
+
+    rawInspector.innerHTML = html || '<div style="color: var(--text-muted); padding: 16px;">No matching lines.</div>';
+  }
+
+  function getCurrentExportOptions(formatOverride) {
+    return {
+      format: formatOverride || state.previewFormat,
+      txtDelimiter: state.txtDelimiter,
+      includeMetaCols: state.includeMetaCols,
+      rowFilter: state.rowFilter,
+    };
+  }
+
+  function renderExportEditor() {
+    const pf = getActiveFile();
+    if (!pf) return;
+
+    const isEditing = pf.tabMode === 'editing';
+    const isPreview = pf.tabMode === 'preview';
+
+    previewCsvBtn.textContent = isEditing ? 'Edit .CSV' : 'Preview .CSV';
+    previewTxtBtn.textContent = isEditing ? 'Edit .TXT' : 'Preview .TXT';
+
+    previewCsvBtn.className = `btn btn-sm ${state.previewFormat === 'csv' ? 'btn-primary' : 'btn-secondary'}`;
+    previewTxtBtn.className = `btn btn-sm ${state.previewFormat === 'txt' ? 'btn-primary' : 'btn-secondary'}`;
+
+    exportEditor.readOnly = !isEditing;
+    applyTextEditsBtn.classList.toggle('hidden', !isEditing);
+    revertTextEditsBtn.classList.toggle('hidden', !isEditing);
+    includeMetaColsWrap.classList.remove('hidden');
+
+    editorNotice.classList.toggle('is-editing', isEditing);
+
+    if (isEditing) {
+      editorNotice.innerHTML =
+        'Edit the <strong>.' +
+        state.previewFormat.toUpperCase() +
+        '</strong> text below and click <strong>Apply Edits to .GSI</strong> or <strong>Save</strong>. <span class="text-danger">⚠ Edit .GSI data with extreme caution — data manipulation must be avoided at all costs.</span>';
+    } else if (isPreview) {
+      editorNotice.innerHTML =
+        '<strong>Read-Only Preview (' +
+        escapeHtml(pf.fileName) +
+        '):</strong> Verify all values carefully (<span class="text-danger">data manipulation must be avoided at all costs</span>), then click <strong>Download ' +
+        escapeHtml(getBaseName(pf)) +
+        '-Edited.GSI</strong> or <strong>Edit GSI</strong>.';
+    } else {
+      editorNotice.innerHTML =
+        '<strong>Read-Only Preview:</strong> To edit this .' +
+        state.previewFormat.toUpperCase() +
+        ' and generate a modified <code>.GSI</code> file, click <strong>Edit GSI</strong> in the toolbar.';
+    }
+
+    exportEditor.value = exportGSIData(pf, getCurrentExportOptions(state.previewFormat));
+  }
+
+  // Event Listeners
+  folderInput.addEventListener('change', (e) => {
+    if (e.target.files && e.target.files.length > 0) {
+      loadFileList(e.target.files);
+      folderInput.value = '';
+    }
+  });
+
+  fileInput.addEventListener('change', (e) => {
+    if (e.target.files && e.target.files.length > 0) {
+      loadFileList(e.target.files);
+      fileInput.value = '';
+    }
+  });
+
+  clearAllBtn.addEventListener('click', () => {
+    state.files = [];
+    state.activeIndex = -1;
+    state.searchQuery = '';
+    searchInput.value = '';
+    renderAll();
+    showToast('Cleared all loaded files.');
+  });
+
+  // Edit GSI button, Save button & Caution Modal
+  startEditBtn.addEventListener('click', () => {
+    if (state.activeIndex >= 0) {
+      openEditCautionModal(state.activeIndex);
+    }
+  });
+
+  saveEditBtn.addEventListener('click', saveEditingToPreview);
+
+  cancelEditModalBtn.addEventListener('click', closeEditCautionModal);
+  confirmEditModalBtn.addEventListener('click', confirmStartEditing);
+
+  editCautionModal.addEventListener('click', (e) => {
+    if (e.target === editCautionModal) {
+      closeEditCautionModal();
+    }
+  });
+
+  document.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape' && !editCautionModal.classList.contains('hidden')) {
+      closeEditCautionModal();
+      return;
+    }
+    if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 's') {
+      const pf = getActiveFile();
+      if (pf && pf.tabMode === 'editing') {
+        e.preventDefault();
+        saveEditingToPreview();
+      }
+    }
+  });
+
+  // Drag and drop on whole document / dropzone
+  ['dragenter', 'dragover'].forEach((evt) => {
+    document.addEventListener(evt, (e) => {
+      e.preventDefault();
+      dropZone.classList.add('drag-over');
+    });
+  });
+
+  ['dragleave', 'drop'].forEach((evt) => {
+    document.addEventListener(evt, (e) => {
+      e.preventDefault();
+      if (evt === 'drop' || e.target === document.documentElement) {
+        dropZone.classList.remove('drag-over');
+      }
+    });
+  });
+
+  document.addEventListener('drop', async (e) => {
+    e.preventDefault();
+    dropZone.classList.remove('drag-over');
+
+    const items = e.dataTransfer?.items;
+    if (items && items.length > 0 && typeof items[0].webkitGetAsEntry === 'function') {
+      const entries = Array.from(items)
+        .map((item) => item.webkitGetAsEntry())
+        .filter(Boolean);
+      const files = (await Promise.all(entries.map(readEntryRecursively))).flat();
+      if (files.length > 0) {
+        await loadFileList(files);
+        return;
+      }
+    }
+
+    if (e.dataTransfer?.files?.length) {
+      await loadFileList(e.dataTransfer.files);
+    }
+  });
+
+  // Tabs
+  tabButtons.forEach((btn) => {
+    btn.addEventListener('click', () => {
+      state.activeTab = btn.dataset.tab;
+      renderActiveTab();
+    });
+  });
+
+  // Filters & Controls
+  searchInput.addEventListener('input', (e) => {
+    state.searchQuery = e.target.value;
+    renderActiveTab();
+  });
+
+  rowFilterSelect.addEventListener('change', (e) => {
+    state.rowFilter = e.target.value;
+    renderActiveTab();
+  });
+
+  txtDelimiterSelect.addEventListener('change', (e) => {
+    state.txtDelimiter = e.target.value;
+    if (state.activeTab === 'preview') renderExportEditor();
+  });
+
+  includeMetaColsCheckbox.addEventListener('change', (e) => {
+    state.includeMetaCols = e.target.checked;
+    if (state.activeTab === 'preview') renderExportEditor();
+  });
+
+  previewCsvBtn.addEventListener('click', () => {
+    state.previewFormat = 'csv';
+    renderExportEditor();
+  });
+
+  previewTxtBtn.addEventListener('click', () => {
+    state.previewFormat = 'txt';
+    renderExportEditor();
+  });
+
+  // Apply CSV / TXT editor changes back to temporary editing copy
+  applyTextEditsBtn.addEventListener('click', () => {
+    const pf = getActiveFile();
+    if (!pf || pf.tabMode !== 'editing') return;
+
+    const result = applyEditedTableText(pf, exportEditor.value, {
+      format: state.previewFormat,
+      txtDelimiter: state.txtDelimiter,
+      rowFilter: state.rowFilter,
+    });
+
+    if (result.error) {
+      showToast(result.error);
+      return;
+    }
+
+    if (result.updatedCells === 0) {
+      showToast('No changes detected.');
+      return;
+    }
+
+    renderSidebar();
+    renderSummary();
+    renderExportEditor();
+    showToast(
+      `Applied ${result.updatedCells} cell edit${result.updatedCells > 1 ? 's' : ''} — click Save to switch to ${getBaseName(pf)}-Preview.`
+    );
+  });
+
+  revertTextEditsBtn.addEventListener('click', () => {
+    renderExportEditor();
+    showToast('Discarded unsaved editor draft.');
+  });
+
+  // Reset temporary editing copy back to untouched original
+  resetFileBtn.addEventListener('click', () => {
+    const pf = getActiveFile();
+    if (!pf || pf.tabMode !== 'editing') return;
+    const pristine = pf.pristineOriginalContent || pf.originalContent;
+    const fresh = parseGSIFile(pf.fileName, pristine);
+    fresh.baseName = pf.baseName;
+    fresh.sourceFileName = pf.sourceFileName;
+    fresh.sourceRelativePath = pf.sourceRelativePath;
+    fresh.relativePath = pf.relativePath;
+    fresh.tabMode = 'editing';
+    fresh.pristineOriginalContent = pristine;
+    state.files[state.activeIndex] = fresh;
+    renderSidebar();
+    renderSummary();
+    renderActiveTab();
+    showToast(`Reset "${pf.fileName}" back to original untouched data.`);
+  });
+
+  // Single-file Exports
+  exportCsvBtn.addEventListener('click', () => {
+    const pf = getActiveFile();
+    if (!pf) return;
+    const csv = exportGSIData(pf, getCurrentExportOptions('csv'));
+    const outName = `${getExportStem(pf)}.csv`;
+    triggerDownload(outName, csv, 'text/csv;charset=utf-8');
+    showToast(`Downloaded ${outName}`);
+  });
+
+  exportTxtBtn.addEventListener('click', () => {
+    const pf = getActiveFile();
+    if (!pf) return;
+    const txt = exportGSIData(pf, getCurrentExportOptions('txt'));
+    const outName = `${getExportStem(pf)}.txt`;
+    triggerDownload(outName, txt, 'text/plain;charset=utf-8');
+    showToast(`Downloaded ${outName}`);
+  });
+
+  // Download Edited .GSI is ONLY available on a XXXX-Preview tab
+  exportGsiBtn.addEventListener('click', () => {
+    const pf = getActiveFile();
+    if (!pf || pf.tabMode !== 'preview') return;
+    const gsiText = pf.savedGsiContent || serializeGSIFile(pf);
+    const outName = `${getBaseName(pf)}-Edited.GSI`;
+    triggerDownload(outName, gsiText, 'text/plain;charset=utf-8');
+    showToast(`Downloaded ${outName} (original ${pf.sourceFileName} untouched).`);
+  });
+
+  copyBtn.addEventListener('click', async () => {
+    const pf = getActiveFile();
+    if (!pf) return;
+    const fmt = state.activeTab === 'preview' ? state.previewFormat : 'csv';
+    const text = exportGSIData(pf, getCurrentExportOptions(fmt));
+    try {
+      await navigator.clipboard.writeText(text);
+      showToast(`Copied ${fmt.toUpperCase()} data to clipboard.`);
+    } catch {
+      showToast('Clipboard copy blocked by browser.');
+    }
+  });
+
+  // Batch Exports (original loaded files)
+  exportAllCsvBtn.addEventListener('click', () => {
+    const originals = state.files.filter((f) => f.tabMode === 'original');
+    originals.forEach((pf, idx) => {
+      const csv = exportGSIData(pf, getCurrentExportOptions('csv'));
+      setTimeout(() => {
+        triggerDownload(`${getBaseName(pf)}.csv`, csv, 'text/csv;charset=utf-8');
+      }, idx * 180);
+    });
+    showToast(`Exporting ${originals.length} .CSV files...`);
+  });
+
+  exportAllTxtBtn.addEventListener('click', () => {
+    const originals = state.files.filter((f) => f.tabMode === 'original');
+    originals.forEach((pf, idx) => {
+      const txt = exportGSIData(pf, getCurrentExportOptions('txt'));
+      setTimeout(() => {
+        triggerDownload(`${getBaseName(pf)}.txt`, txt, 'text/plain;charset=utf-8');
+      }, idx * 180);
+    });
+    showToast(`Exporting ${originals.length} .TXT files...`);
+  });
+
+  exportCombinedCsvBtn.addEventListener('click', () => {
+    const originals = state.files.filter((f) => f.tabMode === 'original');
+    if (originals.length === 0) return;
+    const csv = exportCombinedGSIData(originals, getCurrentExportOptions('csv'));
+    triggerDownload('GSI_Combined.csv', csv, 'text/csv;charset=utf-8');
+    showToast('Downloaded GSI_Combined.csv');
+  });
+
+  exportCombinedTxtBtn.addEventListener('click', () => {
+    const originals = state.files.filter((f) => f.tabMode === 'original');
+    if (originals.length === 0) return;
+    const txt = exportCombinedGSIData(originals, getCurrentExportOptions('txt'));
+    triggerDownload('GSI_Combined.txt', txt, 'text/plain;charset=utf-8');
+    showToast('Downloaded GSI_Combined.txt');
+  });
+})();
+
+  </script>
+</body>
+</html>

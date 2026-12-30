@@ -26,19 +26,27 @@ A client-side web application for reading **Leica Geosystems `.GSI`** folders an
 4. Saving converts **`<name>-Editing`** into a read-only **`<name>-Preview`** tab, where you can review everything and click **Download `<name>-Edited.GSI`**.
 5. To edit again, click **Edit GSI** on the preview tab.
 
-## Running Locally
+## Option 1: Single-File Offline HTML (No Fork / No Clone Required)
 
-No build tools or server required — simply open `index.html` in any modern browser (Chrome, Edge, Safari, Firefox).
+If you want to run the tool locally on your computer without forking or cloning this repository:
 
-## Deploying to GitHub Pages
+1. Download **[Leica-GSI-Converter-Standalone.html](Leica-GSI-Converter-Standalone.html)** directly (open the file on GitHub and click the **Download raw file** button, or click **Offline HTML** on the live GitHub Pages site).
+2. Double-click `Leica-GSI-Converter-Standalone.html` to open it in any modern browser (Chrome, Edge, Safari, Firefox).
+3. All HTML, CSS, and JavaScript are bundled inside that single file — it works 100% offline with zero dependencies.
 
-This repository includes a ready-to-use GitHub Actions workflow at `.github/workflows/deploy-pages.yml` that publishes only the web app files (`index.html`, `styles.css`, `gsi-parser.js`, `app.js`, `.nojekyll`) to GitHub Pages.
+## Option 2: Running from Source Locally
+
+Clone or download the repository and open `index.html` in any modern browser — no build tools or server required.
+
+## Option 3: Deploying to GitHub Pages
+
+This repository includes a ready-to-use GitHub Actions workflow at `.github/workflows/deploy-pages.yml` that publishes the web app files (`index.html`, `styles.css`, `gsi-parser.js`, `app.js`, `Leica-GSI-Converter-Standalone.html`, `.nojekyll`) to GitHub Pages.
 
 1. Create a new repository on GitHub and push this folder to the `main` branch:
    ```bash
    git init
    git branch -M main
-   git add index.html styles.css gsi-parser.js app.js README.md LICENSE .gitignore .nojekyll .github
+   git add index.html styles.css gsi-parser.js app.js Leica-GSI-Converter-Standalone.html README.md LICENSE .gitignore .nojekyll .github
    git commit -m "Initial commit: Leica GSI Reader & Converter"
    git remote add origin https://github.com/<your-username>/<your-repo>.git
    git push -u origin main
@@ -59,10 +67,11 @@ This repository includes a ready-to-use GitHub Actions workflow at `.github/work
 ├── .nojekyll                  # Disables Jekyll processing on GitHub Pages
 ├── LICENSE                    # MIT License
 ├── README.md                  # Documentation & deployment guide
-├── index.html                 # Main webpage structure & caution modal
-├── styles.css                 # Application styling
-├── gsi-parser.js              # Leica GSI-8/16 parser, encoder & CSV/TXT exporter
-└── app.js                     # UI state, read-only/editing/preview workflow
+├── index.html                           # Main webpage structure & caution modal
+├── styles.css                           # Application styling
+├── gsi-parser.js                        # Leica GSI-8/16 parser, encoder & CSV/TXT exporter
+├── app.js                               # UI state, read-only/editing/preview workflow
+└── Leica-GSI-Converter-Standalone.html  # Single-file offline bundle (download & open directly)
 ```
 
 ## License

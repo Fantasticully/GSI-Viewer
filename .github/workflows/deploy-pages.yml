@@ -32,7 +32,7 @@ jobs:
       - name: Stage static site files
         run: |
           mkdir -p _site
-          cp index.html styles.css gsi-parser.js app.js .nojekyll _site/
+          cp index.html styles.css gsi-parser.js app.js Leica-GSI-Converter-Standalone.html .nojekyll _site/
 
       - name: Upload Pages artifact
         uses: actions/upload-pages-artifact@v3
